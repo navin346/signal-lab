@@ -6,6 +6,10 @@ for free and publishes a live dashboard on GitHub Pages. **Paper only: no exchan
 **Live dashboard:** https://navin346.github.io/signal-lab/
 
 ## The bots (v2)
+Dec 5: trimmed to four bots (Trend Pro, Trend 2x, relative value, chart reader), compared with simply holding BTC, gold
+and the Nasdaq-100. Turbo, carry, TA trend, rotation, the coin-flip / always-long controls, the fast lane and the
+on-chain scout are retired; their records stay in the dashboard's Retired table and in `BACKTEST.md`.
+
 Retired Nov 3 (history kept on the dashboard): market structure (-78% over six years), news + regime (never traded
 without the paid AI analyst), watcher (re-sized copies; learning added nothing).
 

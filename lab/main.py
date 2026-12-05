@@ -25,7 +25,7 @@ BACKUPS = OUT / "backups"
 KEEP_BACKUPS = 30          # one snapshot per day
 HOUR = 3_600_000
 MAX_REPLAY_H = 72          # never replay more than 3 days (e.g. after a long outage)
-CONTROLS = ["coin_flip", "buy_hold"]
+CONTROLS = []                                    # Dec 5: coin flip / always long retired (see RETIRED_V2)
 RETIRED = ["momentum_3d", "momentum_7d", "crowd_follow", "crowd_fade", "news", "combo"]
 LEGACY = {"BTC": "BTC", "ETH": "ETH", "SOL": "SOL", "GOLD": "xyz:GOLD", "OIL": "xyz:CL", "NASDAQ": "xyz:XYZ100"}
 
@@ -45,11 +45,13 @@ PARAMS = {
 
 def build(top30, held_rv):
     rv_coins = list(dict.fromkeys(top30 + held_rv))
-    return [S.RelativeValue(rv_coins, **PARAMS["rel_value"]), S.TATrend(universe.DIRECTIONAL, **PARAMS["ta_trend"])]
+    return [S.RelativeValue(rv_coins, **PARAMS["rel_value"])]
 
 
-BOTS = ["rel_value", "ta_trend"]
-ACTIVE = BOTS + ["carry", "turbo", "trend_2x", "rotation", "confluence", "trend_pro"]
+BOTS = ["rel_value"]
+ACTIVE = BOTS + ["trend_2x", "confluence", "trend_pro"]
+# Dec 5: the lab is trimmed to the four main bots, compared with simply holding BTC, gold and the Nasdaq-100.
+BENCH = {"hold_btc": "BTC", "hold_gold": "xyz:GOLD", "hold_ndx": "xyz:XYZ100"}
 # Nov 15: Trend Pro. The trend rule made money on the biggest markets and lost on small coins, memecoins and stocks
 # (BACKTEST.md), so: a fixed core plus two slots for the large caps (15 biggest by market cap) trending up most.
 TREND_PRO = dict(core=["BTC", "ETH", "SOL", "xyz:GOLD", "xyz:XYZ100"], slots=2, top=15, look_d=90, risk_pct=3.0,
@@ -60,9 +62,15 @@ TREND_PRO = dict(core=["BTC", "ETH", "SOL", "xyz:GOLD", "xyz:XYZ100"], slots=2, 
 CONFLUENCE = dict(need=3, votes=["trend", "fast", "half-day", "daily"], risk_pct=1.0, gross=10.0, max_open=5)
 # Nov 3: retired (positions closed, history kept). Six years: ms_struct -78%; news_regime never traded without the
 # paid AI analyst; the watcher only re-sized the other bots' trades and learning did not help in the backtest.
-RETIRED_V2 = {"ms_struct": "lost 78% over the six-year backtest (every coin negative)",
-              "news_regime": "never traded: needs the paid AI news analyst",
-              "watcher": "copied the other bots at 1x; its learning added nothing in the backtest"}
+RETIRED_V2 = {"ms_struct": "Nov 3: lost 78% over the six-year backtest (every coin negative)",
+              "news_regime": "Nov 3: never traded: needs the paid AI news analyst",
+              "watcher": "Nov 3: copied the other bots at 1x; its learning added nothing in the backtest",
+              "turbo": "Dec 5: leverage and brakes on copies of other bots; six years: less return than relative value alone",
+              "carry": "Dec 5: small, steady, and needs a second exchange (Aster); not worth the complexity",
+              "ta_trend": "Dec 5: the same rule as Trend 2x and Trend Pro at a smaller size",
+              "rotation": "Dec 5: replaced by the plain hold-BTC / gold / Nasdaq comparisons",
+              "coin_flip": "Dec 5: comparison bot, replaced by simply holding BTC, gold and the Nasdaq-100",
+              "buy_hold": "Dec 5: comparison bot (always long six markets with leverage), replaced by plain holding"}
 # Oct 30 (six-year backtest, BACKTEST.md): market structure lost on every coin over 2020-2026, so Turbo stops copying
 # it (the bot itself keeps running on paper); TA trend at 2% risk and a BTC/gold rotation run as their own accounts.
 TURBO_SOURCES = ["rel_value", "ta_trend"]
@@ -116,13 +124,7 @@ def migrate(state, marks_legacy, now):
     """v1 -> v2: retire the naive v1 bots (close their positions, keep their history), add the
     four research bots with fresh $500 accounts, keep the two controls running."""
     if state.get("version") == 2:
-        if "turbo" not in state["accounts"]:              # + turbo
-            state["accounts"]["turbo"] = engine.new_account(C.START_EQUITY)
-            state["turbo_started"] = now
-        if "carry" not in state["accounts"]:              # + funding carry (Oct 24)
-            state["accounts"]["carry"] = engine.new_account(C.START_EQUITY)
-            state["carry_started"] = now
-        for s in ("trend_2x", "rotation", "confluence", "trend_pro"):   # Oct 30, Nov 14 (chart reader), Nov 15
+        for s in ("trend_2x", "confluence", "trend_pro"):   # Oct 30, Nov 14 (chart reader), Nov 15
             if s not in state["accounts"]:
                 state["accounts"][s] = engine.new_account(C.START_EQUITY)
                 state[f"{s}_started"] = now
@@ -263,35 +265,29 @@ def tick():
     bots = build(top30, held_rv)
     for b in bots:
         b.prepare(data)
-    for s, why in RETIRED_V2.items():                     # Nov 3: close and archive the retired bots
+    for s, why in RETIRED_V2.items():                     # close and archive the retired bots
         acct = state["accounts"].pop(s, None)
         if acct is None:
             continue
-        px = {c: data[c][-1]["c"] for c in acct["positions"] if c in data}
-        br = engine.Broker(s, acct, px, state["trades"], booked=now)
-        for c in list(acct["positions"]):
-            if c in px:
-                br.close(c, now, "bot retired")
+        if s in ("coin_flip", "buy_hold"):                 # v1-style paper accounts
+            for a in list(acct["positions"]):
+                if a in marks_legacy:
+                    paper.close(acct, a, marks_legacy[a], now, "bot retired", state["trades"], s)
+            eq_r = paper.equity(acct, marks_legacy)
+        else:
+            px = {c: data[c][-1]["c"] if c in data else (marks.get(c[4:]) if c.startswith("hlc:") else None)
+                  for c in acct["positions"]}
+            px = {c: v for c, v in px.items() if v}
+            br = engine.Broker(s, acct, px, state["trades"], booked=now)
+            for c in list(acct["positions"]):
+                if c in px:
+                    br.close(c, now, "bot retired")
+            eq_r = engine.equity(acct, px)
         state.setdefault("retired", {})[s] = {
-            "equity": round(engine.equity(acct, px), 2), "retired_at": now,
-            "trades": sum(1 for t in state["trades"] if t["strategy"] == s), "description": f"Retired Nov 3: {why}."}
-    # funding carry: pairs listed on Hyperliquid and Aster (prices, funding history, current rates)
-    held_pairs = list(state["accounts"]["carry"]["mem"].get("pairs", {}))
-    pairs, book, cdata, cfund, cmarks = carry.build_live(ctx, data, held_pairs, errors)
-    data.update(cdata)
-    marks.update(cmarks)
-    cb = carry.FundingCarry(pairs, book)
+            "equity": round(eq_r, 2), "retired_at": now,
+            "trades": sum(1 for t in state["trades"] if t["strategy"] == s), "description": f"Retired {why}."}
     ctx = {"news": lambda coin, T: analyst.view(nitems, coin, T)}
     accts = {s: state["accounts"][s] for s in ACTIVE}
-    def fund_fn(c, t):                                   # carry legs: their own funding history
-        return cfund(c, t) if c.startswith(("hlc:", "ast:")) else funding.get(c, 0.0)
-    srcs = TURBO_SOURCES + ["carry"]
-    tb = W.Turbo(srcs, {s: state["accounts"][s] for s in srcs}, state["trades"], list(data),
-                 funding=lambda c, t: funding.get(c), lev=TURBO_LEV, **TURBO_RISK)
-    tb.share = 1 / 3                                     # as backtested: each bot at a third, times the leverage
-    tb.fixed_share = {"carry": TURBO_CARRY_SHARE}        # carry on half the money, no leverage, never trimmed
-    tb.prepare(data)
-    tb.ctx = ctx
     cf = S.Confluence(universe.DIRECTIONAL, **CONFLUENCE)
     tpa = state["accounts"]["trend_pro"]
     tp_eq = engine.equity(tpa, {c: data[c][-1]["c"] for c in tpa["positions"] if c in data})
@@ -300,16 +296,12 @@ def tick():
     tpb = S.TrendPro(list(dict.fromkeys(TREND_PRO["core"] + tp["picks"] + held_tp)),
                      **dict(PARAMS["ta_trend"], risk_pct=TREND_PRO["risk_pct"]))
     tpb.allowed = set() if tp["killed"] else set(TREND_PRO["core"] + tp["picks"])
-    extra = [S.TrendBig(universe.DIRECTIONAL, **dict(PARAMS["ta_trend"], risk_pct=2.0)), S.Rotation(), cf, tpb]
+    extra = [S.TrendBig(universe.DIRECTIONAL, **dict(PARAMS["ta_trend"], risk_pct=2.0)), cf, tpb]
     for b in extra:
         b.prepare(data)
-    engine.run(bots + extra + [cb, tb], accts, data, fund_fn, t_from, t_to, state["trades"], ctx=ctx, booked=now,
-               context_fn=tb.context)
-    state["carry_view"] = {"pairs": len(pairs), "held": state["accounts"]["carry"]["mem"].get("pairs", {}),
-                           "next": (t_to // HOUR // cb.p["rebalance_h"] + 1) * cb.p["rebalance_h"] * HOUR,
-                           "top_gaps": sorted(([p["sym"], round(g, 1)] for p in pairs
-                                               if (g := book.mean_gap(p["sym"], t_to, 168)) is not None),
-                                              key=lambda x: -abs(x[1]))[:10]}
+    engine.run(bots + extra, accts, data, lambda c, t: funding.get(c, 0.0), t_from, t_to, state["trades"], ctx=ctx,
+               booked=now)
+    state.pop("carry_view", None)
     state["engine_T"] = t_to
 
     # ---- controls (unchanged from v1): daily coin flip / always long on the six v1 markets
@@ -332,8 +324,25 @@ def tick():
         state["last_signals"] = decision
 
     # ---- bookkeeping
+    if "bench0" not in state:
+        v2 = state.get("v2_started") or now
+        state["bench0"], hourly = {}, {}
+        for k, c in BENCH.items():
+            try:
+                bars = market.candles(c, min(5000, (now - v2) // HOUR + 48), "1h", pause=0.3)
+                hourly[k] = {b["t"] + HOUR: b["c"] for b in bars}
+                state["bench0"][k] = next(b["c"] for b in bars if b["t"] + HOUR >= v2)
+            except Exception as e:
+                errors[f"bench:{k}"] = str(e)[:100]
+        for p in state["curve"]:
+            for k, h in hourly.items():
+                px0 = h.get(p["t"] // HOUR * HOUR)
+                if px0 and k in state["bench0"]:
+                    p["eq"][k] = round(C.START_EQUITY * px0 / state["bench0"][k], 2)
     eq = {s: round(engine.equity(state["accounts"][s], marks), 2) for s in ACTIVE}
     eq.update({s: round(paper.equity(state["accounts"][s], marks_legacy), 2) for s in CONTROLS})
+    eq.update({k: round(C.START_EQUITY * marks[c] / state["bench0"][k], 2)
+               for k, c in BENCH.items() if c in marks and state["bench0"].get(k)})
     state["curve"].append({"t": now, "eq": eq})
     state["curve"] = state["curve"][-24 * 400:]
     state["trades"] = state["trades"][-8000:]
@@ -342,7 +351,7 @@ def tick():
     held_now = {c for s in ACTIVE for c in state["accounts"][s]["positions"]}
     state["marks"] = {c: marks[c] for c in set(universe.DIRECTIONAL) | set(top30) | held_now if c in marks}
     state["marks_legacy"] = marks_legacy
-    state["regimes"] = regimes(data, bots, t_to)
+    state["regimes"] = regimes(data, bots + extra, t_to)
     allv = S.Confluence(universe.DIRECTIONAL)                       # all eight readings, for the dashboard
     allv.prepare(data)
     t4 = t_to // (4 * HOUR) * (4 * HOUR)
@@ -364,7 +373,7 @@ def regimes(data, bots, T):
     ms, nr = S.MarketStructure(universe.DIRECTIONAL, **PARAMS["ms_struct"]), S.NewsRegime(universe.DIRECTIONAL)
     ms.prepare(data)
     nr.prepare(data)
-    ta = next(b for b in bots if b.name == "ta_trend")
+    ta = next(b for b in bots if b.name in ("ta_trend", "trend_2x"))
     for c in universe.DIRECTIONAL:
         row = {}
         d = ms.d.get(c)
@@ -402,7 +411,7 @@ def _utc(ms):
 
 
 def _market(t):
-    legacy = t["strategy"].removesuffix("_v1") in CONTROLS + RETIRED
+    legacy = t["strategy"].removesuffix("_v1") in ["coin_flip", "buy_hold"] + RETIRED
     return LEGACY.get(t["asset"], t["asset"]) if legacy else t["asset"]
 
 
@@ -457,16 +466,13 @@ def write(state):
                    "top30": state.get("top30") or universe.FALLBACK_TOP30, "top30_src": state.get("top30_src"),
                    "params": {k: v for k, v in PARAMS.items()},
                    "legacy_markets": LEGACY},
-        "bots": ACTIVE, "controls": CONTROLS, "stats": stats(state), "retired": state.get("retired", {}),
+        "bots": ACTIVE, "controls": CONTROLS, "bench": list(BENCH), "stats": stats(state), "retired": state.get("retired", {}),
         "curve": [p for p in state["curve"] if p["t"] >= v2][::max(1, len(state["curve"]) // 1500)],
         "positions": {s: state["accounts"][s]["positions"] for s in ACTIVE + CONTROLS},
         "orders": {s: state["accounts"][s].get("orders", {}) for s in ACTIVE},
         "carry": state.get("carry_view"), "carry_started": state.get("carry_started"),
-        "started": {s: state.get(f"{s}_started") for s in ("turbo", "carry", "trend_2x", "rotation", "confluence", "trend_pro")},
+        "started": {s: state.get(f"{s}_started") for s in ("trend_2x", "confluence", "trend_pro")},
         "trend_pro": state.get("trend_pro_view"),
-        "turbo": {"started": state.get("turbo_started"), "lev": TURBO_LEV,
-                  "peak": state["accounts"]["turbo"]["mem"].get("peak"),
-                  "liquidations": state["accounts"]["turbo"]["mem"].get("liquidations", 0)},
         "marks": state.get("marks", {}), "marks_legacy": state.get("marks_legacy", {}),
         "trades": state["trades"][-500:][::-1], "regimes": state.get("regimes", {}),
         "news_items": state.get("news_items", [])[:100], "analyst_status": state.get("analyst_status"),

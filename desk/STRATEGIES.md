@@ -39,7 +39,7 @@ https://navin346.github.io/signal-lab/data/trades.csv.
   the move continues. Trades when 3 of 4 agree, up to 5 markets, the stop costs 1%. Six years: +38% a year, every year
   positive, worst drop -56%. Live since Nov 14, 2026.
 
-## Turbo (`turbo`), Funding carry (`carry`), Rotation (`rotation`)
+## Retired Dec 5: Turbo (`turbo`), Funding carry (`carry`), Rotation (`rotation`), TA trend (`ta_trend`)
 - **Turbo:** copies relative value and TA trend at 5x with brakes; six years about +67% a year, -25%.
 - **Carry:** short where funding is high and long where it is low across Hyperliquid and Aster: small, steady.
 - **Rotation:** BTC while it is above its 100-day average, else gold above its own, else cash; about +45% a year,

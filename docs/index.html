@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signal Lab</title>
-<meta name="description" content="Paper-trading research lab: market-structure, relative-value, news and trend bots against coin-flip controls.">
+<meta name="description" content="Paper-trading lab: four trading bots compared with simply holding BTC, gold and the Nasdaq-100.">
 <style>
   :root {
     color-scheme: light;
@@ -91,28 +91,9 @@
   <div class="card">
     <h2>How each bot is doing</h2>
     <p class="note">Every bot started with $500 of paper money on <span id="v2start"></span>. Grey rows are the
-      <b>controls</b> (a coin flip and "always buy"): a bot only proves itself by beating both of them after about 100 trades.</p>
+      comparisons: $500 simply held in BTC, gold or the Nasdaq-100 from the same day. A bot earns its place only by beating plain holding over time.</p>
     <div class="scroll"><table id="score"></table></div>
     <p class="note" id="tpnote" style="margin-top:8px"></p>
-  </div>
-
-  <div class="card">
-    <h2>On-chain scout (live test)</h2>
-    <p class="note">Scans the trending and busiest pools on Solana, Robinhood Chain, Base and BSC every 15 minutes, drops fake
-      or thin ones, and paper-buys coins already running (+20% to +300% on the day) with 5% of its account each: 30% stop,
-      trailing stop once up 50%, 7 days at most, 1% cost per side. Paper only; it cannot tell whether a coin can really be
-      sold. <span id="scoutstatus"></span></p>
-    <div class="scroll"><table id="scouttab"></table></div>
-    <div class="scroll" style="margin-top:10px"><table id="scoutopen"></table></div>
-  </div>
-
-  <div class="card">
-    <h2>Fast lane: squeeze fade (live test)</h2>
-    <p class="note">A separate bot that stays on. When a coin jumps within an hour while open bets on it shrink, it sells
-      within seconds of the hour and buys back an hour later, at real Hyperliquid bid and ask prices, fees included.
-      Paper only. The question it answers: is the profit bigger than the real cost? <span id="faststatus"></span></p>
-    <div class="scroll"><table id="fasttab"></table></div>
-    <div class="scroll" style="margin-top:10px"><table id="fastrecent"></table></div>
   </div>
 
   <div class="card">
@@ -151,14 +132,6 @@
       <div class="legend" id="btlegend"></div>
       <div class="scroll" style="margin-top:10px"><table id="btmetrics"></table></div>
       <details><summary>What else was tested and lost</summary><div class="scroll"><table id="btref"></table></div></details>
-    </div>
-
-    <div class="card">
-      <h2>Funding carry</h2>
-      <p class="note">Coins listed on both Hyperliquid and Aster. Gap = 7-day average funding on Aster minus Hyperliquid, % a
-        year. The bot holds the 5 biggest gaps above 20% a year (short where funding is higher, long where it is lower).</p>
-      <p class="note" id="carrynext"></p>
-      <div class="scroll"><table id="carrytab"></table></div>
     </div>
 
     <div class="card">
@@ -205,15 +178,16 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-const NAMES = {trend_pro:"Trend Pro", confluence:"Chart reader", trend_2x:"Trend 2x (growth)", rotation:"Rotation (BTC / gold)", carry:"Funding carry", turbo:"Turbo (growth)", watcher:"Watcher (learns)", ms_struct:"Market structure", rel_value:"Relative value", news_regime:"News + regime", ta_trend:"TA trend",
+const NAMES = {hold_btc:"Hold BTC (spot)", hold_gold:"Hold gold", hold_ndx:"Hold Nasdaq-100", trend_pro:"Trend Pro", confluence:"Chart reader", trend_2x:"Trend 2x (growth)", rotation:"Rotation (BTC / gold)", carry:"Funding carry", turbo:"Turbo (growth)", watcher:"Watcher (learns)", ms_struct:"Market structure", rel_value:"Relative value", news_regime:"News + regime", ta_trend:"TA trend",
   coin_flip:"Coin flip (control)", buy_hold:"Always long (control)", "BTC buy & hold":"BTC buy & hold",
   momentum_3d:"Trend 3d (v1)", momentum_7d:"Trend 7d (v1)", crowd_follow:"Follow crowd (v1)", crowd_fade:"Fade crowd (v1)",
   news:"News keywords (v1)", combo:"Combo (v1)", coin_flip_v1:"Coin flip (v1)", buy_hold_v1:"Always long (v1)"};
-const ORDER = ["trend_pro","confluence","rel_value","turbo","trend_2x","ta_trend","rotation","carry","coin_flip","buy_hold"];
-const SLOT = {trend_pro:"--s6", confluence:"--s1", trend_2x:"--s4", rotation:"--s5", carry:"--s3", turbo:"--s6", watcher:"--s5", ms_struct:"--s1", rel_value:"--s2", news_regime:"--s3", ta_trend:"--s4", coin_flip:"--ctl", buy_hold:"--ctl",
+const ORDER = ["trend_pro","trend_2x","rel_value","confluence"];
+const BENCH = ["hold_btc","hold_gold","hold_ndx"];
+const SLOT = {hold_btc:"--ctl", hold_gold:"--ctl", hold_ndx:"--ctl", trend_pro:"--s6", confluence:"--s1", trend_2x:"--s4", rotation:"--s5", carry:"--s3", turbo:"--s6", watcher:"--s5", ms_struct:"--s1", rel_value:"--s2", news_regime:"--s3", ta_trend:"--s4", coin_flip:"--ctl", buy_hold:"--ctl",
   "BTC buy & hold":"--ctl"};
-const DASH = {ta_trend:[8,3], rotation:[8,3], carry:[8,3], coin_flip:[6,4], buy_hold:[2,3], "BTC buy & hold":[2,3]};
-const KEYCLS = {ta_trend:" dash", rotation:" dash", carry:" dash", coin_flip:" dash", buy_hold:" dot", "BTC buy & hold":" dot"};
+const DASH = {hold_btc:[2,3], hold_gold:[6,4], hold_ndx:[10,4], ta_trend:[8,3], rotation:[8,3], carry:[8,3], coin_flip:[6,4], buy_hold:[2,3], "BTC buy & hold":[2,3]};
+const KEYCLS = {hold_btc:" dot", hold_gold:" dash", hold_ndx:" dash", ta_trend:" dash", rotation:" dash", carry:" dash", coin_flip:" dash", buy_hold:" dot", "BTC buy & hold":" dot"};
 const CONTROLS = new Set(["coin_flip","buy_hold"]);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const $ = id => document.getElementById(id);
@@ -275,21 +249,25 @@ function render(d){
     tile(NAMES[best], pc(st[best].return_pct), "best bot so far"),
     tile(String(nOpen), usd(pOpen), "open trades · profit on them now"));
 
-  fill("score", ["Bot","Money","Return","Last 24h","Closed trades","Win rate","Worst drop","Open trades","Beats both controls?"],
-    ranked.map(s => { const x=st[s]; const beats = !CONTROLS.has(s) && x.equity>st.coin_flip.equity && x.equity>st.buy_hold.equity;
+  const holdSince = (k, s) => { const pts = d.curve.filter(p => p.eq[k] != null), first = d.curve.find(p => p.eq[s] != null);
+    if (!pts.length || !first) return null; const a = d.curve.find(p => p.t >= first.t && p.eq[k] != null) || pts[0]; return (pts[pts.length-1].eq[k] / a.eq[k] - 1) * 100; };
+  const benchRows = BENCH.filter(k => d.curve.some(p => p.eq[k] != null)).map(k => { const pts = d.curve.filter(p => p.eq[k] != null), last = pts[pts.length-1].eq[k];
+    let peak = 0, dd = 0; pts.forEach(p => { peak = Math.max(peak, p.eq[k]); dd = Math.min(dd, p.eq[k] / peak - 1); });
+    const n = keyFor(k); n.className = "muted"; return [n, "$"+fmt(last), pc((last/500-1)*100), usd(ago(d, k, 24)), "–", "–", {t:fmt(dd*100,1)+"%", c:"neg"}, "–", {t:"comparison", c:"muted"}]; });
+  fill("score", ["Bot","Money","Return","Last 24h","Closed trades","Win rate","Worst drop","Open trades","vs holding BTC since it started"],
+    ranked.map(s => { const x=st[s]; const hb = holdSince("hold_btc", s); const beats = hb != null && x.return_pct > hb;
       const name = keyFor(s); if (CONTROLS.has(s)) name.className = "muted";
       return [name, "$"+fmt(x.equity), pc(x.return_pct), usd(ago(d, s, 24)), x.trades, x.win_pct==null?"–":fmt(x.win_pct,0)+"%",
         {t: fmt(x.max_dd_pct,1)+"%", c: x.max_dd_pct<0?"neg":""}, openLink(s, x.open),
-        CONTROLS.has(s) ? {t:"control", c:"muted"} : x.trades < 30 ? {t:"too early", c:"muted", title: x.trades+" closed trades; judge after ~100"}
-          : x.trades < 100 ? (beats ? {t:"✓ so far", c:"pos", title:"ahead, but under 100 trades"} : {t:"✗ so far", c:"neg", title:"behind, but under 100 trades"})
-          : beats ? {t:"✓ yes", c:"pos"} : {t:"✗ no", c:"neg"}]; }));
+        hb == null ? {t:"–", c:"muted"} : {t: (beats ? "✓ ahead (BTC " : "✗ behind (BTC ") + sgn(hb, 1) + "%)", c: beats ? "pos" : "neg",
+          title: "Holding BTC from this bot's start: " + sgn(hb, 1) + "%"}]; }).concat(benchRows));
 
   drawLive(d);
-  $("legend").replaceChildren(...ORDER.map(keyFor));
+  $("legend").replaceChildren(...ORDER.concat(BENCH).map(keyFor));
 
   const pf=$("pfilter"); if (!pf.options.length) { [["all","All bots"], ...ORDER.map(s=>[s,NAMES[s]])].forEach(([v,tx]) => { const o=el("option",tx); o.value=v; pf.appendChild(o); }); pf.value="all"; pf.onchange = () => positions(DATA); }
   positions(d);
-  const f=$("filter"); if (!f.options.length) { [["all","All bots"], ...ORDER.map(s=>[s,NAMES[s]]), ["v1","Retired v1 bots"]].forEach(([v,tx]) => { const o=el("option",tx); o.value=v; f.appendChild(o); }); f.onchange = () => { recent(DATA); trades(DATA); }; }
+  const f=$("filter"); if (!f.options.length) { [["all","All bots"], ...ORDER.map(s=>[s,NAMES[s]]), ["v1","Retired bots"]].forEach(([v,tx]) => { const o=el("option",tx); o.value=v; f.appendChild(o); }); f.onchange = () => { recent(DATA); trades(DATA); }; }
   recent(d);
   if ($("more").open) details(d);
 }
@@ -297,12 +275,6 @@ function render(d){
 function details(d){
   const st = d.stats;
   fill("how", ["Bot",{t:"How it trades",c:"l"}], ORDER.map(s => [keyFor(s), {t: st[s].description, c:"wrap-cell"}]));
-  const cv = d.carry || {held:{}, top_gaps:[]};
-  $("carrynext").textContent = cv.next ? `Watching ${cv.pairs} coins. Next re-check: ${when(cv.next)}.` : "";
-  fill("carrytab", ["Coin","7-day funding gap (% a year)","Bot holds"], (cv.top_gaps||[]).map(([sym,g]) => {
-    const h = (cv.held||{})[sym];
-    return [{t:sym, c:"l"}, {t: sgn(g,1)+"%", c: Math.abs(g)>=20 ? "pos" : "muted"},
-            h ? {t: h.dir>0 ? "long Hyperliquid / short Aster" : "short Hyperliquid / long Aster"} : {t:"–", c:"muted"}]; }));
   const R = d.regimes || {};
   const VK = ["trend","fast","half-day","daily","hourly","structure","volume","RSI"], arrow = x => x>0 ? {t:"▲", c:"pos"} : x<0 ? {t:"▼", c:"neg"} : {t:"–", c:"muted"};
   fill("see", ["Market","Price","Bot's score (of 4)","100/200 EMA","9/21 EMA 4H","12H EMA","Daily EMA","1H EMA","4H swings","Volume","RSI divergence"],
@@ -382,7 +354,7 @@ function lineChart(canvas, datasets, old, extra){
 const ds = (name, pts) => ({label: NAMES[name]||name, data: pts, borderColor: css(SLOT[name]), borderWidth: 2,
   borderDash: DASH[name]||[], pointRadius: 0, pointHoverRadius: 4, tension: 0, pointHoverBorderColor: css("--surface-1"), pointHoverBorderWidth: 2});
 function drawLive(d){
-  chart = lineChart($("equity"), ORDER.map(s => ds(s, d.curve.filter(p => p.eq[s]!=null).map(p => ({x:p.t, y:p.eq[s]})))), chart);
+  chart = lineChart($("equity"), ORDER.concat(BENCH).map(s => ds(s, d.curve.filter(p => p.eq[s]!=null).map(p => ({x:p.t, y:p.eq[s]})))), chart);
 }
 function drawBT(){
   if (!BT || !$("more").open) return;
@@ -409,33 +381,6 @@ $("theme").addEventListener("click", () => {
   const next = dark ? "light" : "dark"; applyTheme(next); try { localStorage.setItem("signal-lab-theme", next); } catch (e) {}
 });
 // On GitHub Pages the data sits next to this page; anywhere else (e.g. Vercel) read it from the gh-pages branch.
-const RAWSCOUT = "https://raw.githubusercontent.com/navin346/signal-lab/fast-data/scout.json";
-function scoutCard(f){
-  if (!f || !f.stats) { $("scoutstatus").textContent = "Not started yet."; return; }
-  const st = f.stats, live = Date.now() - f.heartbeat < 45 * 60000, NET = {solana:"Solana", robinhood:"Robinhood", base:"Base", bsc:"BSC"};
-  $("scoutstatus").textContent = (live ? "Running" : "Not running") + ", last scan " + when(f.heartbeat) + ". Account $" + fmt(st.equity + st.open_value) +
-    ", " + st.closed + " trades closed" + (st.closed ? " (" + st.win_pct + "% winners, average " + sgn(st.avg_pnl_pct, 1) + "%)" : "") + ".";
-  const r = (name, a) => [{t:name, c:"l"}, a ? a.n : 0, a ? pc(a.avg_pct, 1) : "–", a ? a.up_pct + "%" : "–", a ? a.x2_pct + "%" : "–"];
-  fill("scouttab", [{t:"What happened to the coins it logged (" + st.logged + " so far)", c:"l"}, "Coins", "Average move", "Went up", "Doubled"], [
-    r("All coins that passed the filters, 1 day later", st.all["24"]), r("…3 days later", st.all["72"]), r("…7 days later", st.all["168"]),
-    r("Only the ones it bought, 1 day later", st.bought["24"]), r("…3 days later", st.bought["72"]), r("…7 days later", st.bought["168"])]);
-  const rows = Object.values(f.open || {}).map(g => [when(g.t), {t: g.sym, c:"l"}, NET[g.net] || g.net, "$" + fmt(g.size), pc(g.now * 100, 1), "open"])
-    .concat((f.done || []).slice(-10).reverse().map(g => [when(g.t), {t: g.sym, c:"l"}, NET[g.net] || g.net, "$" + fmt(g.size), pc(g.pnl * 100, 1), g.why]));
-  fill("scoutopen", ["Bought", {t:"Coin", c:"l"}, "Chain", "Size", "Result", "Status"], rows);
-}
-const RAWFAST = "https://raw.githubusercontent.com/navin346/signal-lab/fast-data/fast.json";
-function fast(f){
-  if (!f || !f.stats) { $("faststatus").textContent = "Not started yet."; return; }
-  const st = f.stats, live = Date.now() - f.heartbeat < 30 * 60000;
-  $("faststatus").textContent = (live ? "Running" : "Not running") + ", last seen " + when(f.heartbeat) + ". Watched " + st.hours + " hours so far.";
-  const r = (name, a) => [{t:name, c:"l"}, a ? a.n : 0, a ? {t: sgn(a.avg_bps/100, 2) + "%", c: a.avg_bps > 0 ? "pos" : "neg"} : "–", a ? fmt(a.win_pct, 0) + "%" : "–"];
-  fill("fasttab", [{t:"Per trade, after fees",c:"l"}, "Trades", "Average result", "Winners"], [
-    r("Sell at once, buy back after 1 hour (the bot's account: $" + fmt(st.equity) + ")", st.entry_now),
-    r("…if it had sold 1 minute later", st.by_delay["60"]), r("…2 minutes later", st.by_delay["120"]), r("…5 minutes later", st.by_delay["300"]),
-    r("Sell at once, buy back after 5 minutes", st.by_exit["5"]), r("…after 15 minutes", st.by_exit["15"]), r("…after 30 minutes", st.by_exit["30"])]);
-  fill("fastrecent", ["When", {t:"Coin",c:"l"}, "Hour's rise", "Open bets", "Spread", "Result"], (f.done||[]).slice(-12).reverse().map(g =>
-    [when(g.t0), {t: g.coin + (g.taken ? "" : " (watched only)"), c:"l"}, "×" + fmt(g.z, 1), fmt(g.doi, 1) + "%", fmt(g.spread_bps/100, 2) + "%", pc(g.pnl * 100)]));
-}
 const RAW = "https://raw.githubusercontent.com/navin346/signal-lab/gh-pages/data/summary.json";
 const RAWBT = "https://raw.githubusercontent.com/navin346/signal-lab/gh-pages/backtest.json";
 const onPages = location.hostname.endsWith("github.io");
@@ -445,8 +390,7 @@ async function load(list){ for (const u of list) { try { const r = await fetch(u
   const d = await load(onPages ? ["data/summary.json", RAW] : [RAW, "data/summary.json"]);
   if (d && d.version === 2) render(d);
   else $("errors").replaceChildren(el("div", "Waiting for the first run of the new bots to publish data.", "err"));
-  try { fast(await load([RAWFAST])); } catch (e) { $("faststatus").textContent = "No data yet."; }
-  try { scoutCard(await load([RAWSCOUT])); } catch (e) { $("scoutstatus").textContent = "No data yet."; }
+
 })();
 </script>
 </body>
