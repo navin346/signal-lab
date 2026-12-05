@@ -1,0 +1,22 @@
+strategy,asset,hyperliquid_market,side,setup,opened_utc,entry_price,stop_price,partial_target,target_price,mark_now,funding_usd_so_far,note
+rel_value,WLFI,WLFI,short,RV momentum,2026-11-27 00:00:00,0.0422785,0.0634305,,,0.00722,-1.2752,score +0.0930
+rel_value,XMR,XMR,short,RV momentum,2026-11-27 00:00:00,458.098,687.285,,,252.54,0.0707,score +0.0833
+rel_value,BTC,BTC,short,RV momentum,2026-12-04 00:00:00,52839.4,79275,,,43131,0.0477,score +0.1361
+rel_value,GRAM,GRAM,short,RV momentum,2026-12-05 00:00:00,0.686103,1.02936,,,0.757226,-0.0128,score +0.3528
+rel_value,LTC,LTC,short,RV momentum,2026-12-05 00:00:00,33.5763,50.3745,,,32.264,0.0097,score +0.2961
+trend_2x,BTC,BTC,short,donchian 50/200 cross,2026-12-03 12:00:00,52471.5,47198.5,,,43131,0.1545,ADX 20
+trend_2x,XRP,XRP,short,donchian 50/200 cross,2026-12-03 20:00:00,0.844921,0.778612,,,0.72513,0.0255,ADX 28
+trend_2x,SOL,SOL,short,donchian 50/200 cross,2026-12-04 20:00:00,62.0976,60.015,,,55.48,0.0051,ADX 31
+trend_2x,BNB,BNB,short,donchian 50/200 cross,2026-12-04 20:00:00,482.693,453.155,,,420.75,0.0113,ADX 36
+trend_2x,ETH,ETH,short,donchian 50/200 cross,2026-12-05 00:00:00,1413.42,1421.03,,,1313.7,0.0357,ADX 27
+trend_2x,DOGE,DOGE,short,donchian 50/200 cross,2026-12-05 00:00:00,0.0469776,0.0471535,,,0.043526,-0.0721,ADX 31
+trend_2x,LINK,LINK,short,donchian 50/200 cross,2026-12-05 00:00:00,7.55779,7.65849,,,7.1595,0.0352,ADX 36
+trend_2x,ADA,ADA,short,donchian 50/200 cross,2026-12-05 00:00:00,0.121306,0.128931,,,0.12024,-0.0663,ADX 36
+confluence,AVAX,AVAX,short,confluence -3,2026-12-01 04:00:00,6.69656,5.91094,,,5.2697,-0.0506,"trend down, daily down, half-day down"
+confluence,LINK,LINK,short,confluence -4,2026-12-02 00:00:00,8.90672,8.00708,,,7.1595,0.0393,"trend down, fast down, daily down, half-day down"
+confluence,ADA,ADA,short,confluence -3,2026-12-02 00:00:00,0.14825,0.135196,,,0.12024,-0.1147,"trend down, daily down, half-day down"
+confluence,BNB,BNB,short,confluence -4,2026-12-03 08:00:00,535.763,473.072,,,420.75,0.044,"trend down, fast down, daily down, half-day down"
+confluence,BTC,BTC,short,confluence -4,2026-12-04 00:00:00,52839.4,49661.8,,,43131,0.0276,"trend down, fast down, daily down, half-day down"
+trend_pro,BTC,BTC,short,donchian 50/200 cross,2026-12-03 12:00:00,52471.5,47198.5,,,43131,0.1656,ADX 20
+trend_pro,SOL,SOL,short,donchian 50/200 cross,2026-12-04 20:00:00,62.0976,60.015,,,55.48,0.0055,ADX 31
+trend_pro,ETH,ETH,short,donchian 50/200 cross,2026-12-05 00:00:00,1413.42,1421.03,,,1313.7,0.0373,ADX 27
