@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Journal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --text:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc; --pos:#13753c; --neg:#b3261e; --accent:#2c5fbd; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141413; --card:#1e1e1c; --text:#ecebe6; --muted:#a19f97; --line:#33322e; --pos:#4cc27a; --neg:#f2766b; --accent:#7aa5f0; } }
+  :root[data-theme="dark"] { --bg:#141413; --card:#1e1e1c; --text:#ecebe6; --muted:#a19f97; --line:#33322e; --pos:#4cc27a; --neg:#f2766b; --accent:#7aa5f0; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, -apple-system, Segoe UI, sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:16px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:8px 0; } a { color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:14px 0; overflow-x:auto; }
+  .card h2 { font-size:17px; margin:4px 0 8px; } .note { color:var(--muted); font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; } th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; white-space:nowrap; }
+  td.wrap { white-space:normal; min-width:220px; } .pos { color:var(--pos); } .neg { color:var(--neg); }
+  .entry h2 { font-size:16px; } .entry h3 { font-size:15px; margin:14px 0 4px; } .entry table { font-size:12px; }
+  details summary { cursor:pointer; color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Desk Journal</h1>
+    <span class="note"><a href="index.html">Dashboard</a> · <a href="https://github.com/navin346/signal-lab/blob/main/desk/STRATEGIES.md" target="_blank" rel="noopener noreferrer">Strategy cards</a> · <a href="https://github.com/navin346/signal-lab/blob/main/desk/README.md" target="_blank" rel="noopener noreferrer">How the Desk works</a></span>
+  </header>
+  <p class="note">Twice a day (7:05 AM and 9:05 PM IST) Claude reviews the market and the bots, makes a call per market and,
+    in paper mode until January 10, records what it would do. Every call is scored 24 and 72 hours later against what the
+    price actually did.</p>
+  <div class="card"><h2>Scorecard</h2><p class="note" id="score">Loading…</p></div>
+  <div class="card"><h2>The Desk's own paper account</h2><p class="note" id="book">Loading…</p><table id="booktab"></table></div>
+  <div class="card"><h2>All calls</h2><table id="calls"></table></div>
+  <div id="entries"></div>
+</div>
+<script>
+const RAW = "https://raw.githubusercontent.com/navin346/signal-lab/main/desk/";
+const $ = id => document.getElementById(id);
+const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
+async function get(p, kind) { const r = await fetch(RAW + p + "?t=" + Date.now()); if (!r.ok) throw new Error(r.status); return kind === "json" ? r.json() : r.text(); }
+function parseCSV(t) { const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"' && t[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cur); cur = ""; } else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; } else if (ch !== "\r") cur += ch; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const h = rows.shift() || []; return rows.filter(r => r.length === h.length).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); }
+function cell(tr, txt, cls) { const td = el("td", txt, cls); tr.appendChild(td); return td; }
+function signed(v) { if (v === "" || v == null) return ["–", ""]; const x = +v; return [(x > 0 ? "+" : "") + x.toFixed(2) + "%", x > 0 ? "pos" : x < 0 ? "neg" : ""]; }
+(async () => {
+  try {
+    const rows = parseCSV(await get("data/calls.csv"));
+    const sc = rows.filter(r => r.view_72h_pct !== "" && (r.view === "up" || r.view === "down"));
+    const ac = rows.filter(r => r.action_72h_pct !== "" && (r.action === "book50" || r.action === "cut"));
+    const avg = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
+    $("score").textContent = rows.length ? `${rows.length} calls so far. Scored after 72 hours: ${sc.length} directional calls, ${sc.filter(r => +r.view_72h_pct > 0).length} right, average ${avg(sc.map(r => +r.view_72h_pct)).toFixed(2)}% in the called direction.` +
+      (ac.length ? ` ${ac.length} shadow actions (book 50% / cut): on average they would have saved ${avg(ac.map(r => +r.action_72h_pct)).toFixed(2)}% of the bots' exposure.` : " No shadow actions scored yet.") : "No calls yet. The first review is at 9:05 PM IST.";
+    const t = $("calls"); const hr = el("tr"); ["When (UTC)", "Market", "View", "Conf.", "Wrong if", "Action", "Price", "After 24h", "After 72h", "Action saved", "Why"].forEach(h => hr.appendChild(el("th", h))); t.appendChild(hr);
+    rows.slice().reverse().forEach(r => { const tr = el("tr"); cell(tr, r.utc); cell(tr, r.asset); cell(tr, r.view); cell(tr, r.conf); cell(tr, r.invalidation); cell(tr, r.action); cell(tr, r.price);
+      [r.view_24h_pct, r.view_72h_pct, r.action_72h_pct].forEach(v => { const [s, c] = signed(v); cell(tr, s, c); }); cell(tr, r.why, "wrap"); t.appendChild(tr); });
+  } catch (e) { $("score").textContent = "No calls yet. The first review is at 9:05 PM IST."; }
+  try {
+    const b = await get("data/book.json", "json"); const pnl = b.closed.reduce((s, p) => s + p.pnl, 0);
+    $("book").textContent = `Started with $500. Closed trades: ${b.closed.length}, result ${pnl >= 0 ? "+" : "-"}$${Math.abs(pnl).toFixed(2)}. Open: ${Object.keys(b.open).length}.`;
+    const t = $("booktab"); const all = Object.values(b.open).map(p => ({...p, status: "open"})).concat(b.closed.slice().reverse().map(p => ({...p, status: p.why_close})));
+    if (all.length) { const hr = el("tr"); ["Market", "Side", "Entry", "Stop", "Result", "Status", "Why"].forEach(h => hr.appendChild(el("th", h))); t.appendChild(hr); }
+    all.forEach(p => { const tr = el("tr"); cell(tr, p.asset); cell(tr, p.side > 0 ? "long" : "short"); cell(tr, (+p.entry).toPrecision(6)); cell(tr, (+p.stop).toPrecision(6));
+      const r = p.pnl == null ? ["–", ""] : [(p.pnl >= 0 ? "+$" : "-$") + Math.abs(p.pnl).toFixed(2), p.pnl >= 0 ? "pos" : "neg"]; cell(tr, r[0], r[1]); cell(tr, p.status); cell(tr, p.why, "wrap"); t.appendChild(tr); });
+  } catch (e) { $("book").textContent = "No trades yet."; }
+  try {
+    const idx = await get("data/index.json", "json"); const box = $("entries");
+    for (const [i, day] of idx.days.entries()) {
+      const card = el("div", null, "card entry"); const md = await get("journal/" + day + ".md");
+      if (i < 3) card.innerHTML = marked.parse(md.replace(/</g, "&lt;"));
+      else { const d = el("details"); d.appendChild(el("summary", day)); const div = el("div"); div.innerHTML = marked.parse(md.replace(/</g, "&lt;")); d.appendChild(div); card.appendChild(d); }
+      box.appendChild(card);
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
