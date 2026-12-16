@@ -3,7 +3,8 @@
   python desk/desk.py brief                       market brief + bot status; also scores past calls and checks stops
   python desk/desk.py call ASSET VIEW CONF INVALIDATION ACTION "why"
         VIEW up|down|unclear  CONF 1-5  ACTION none|book50|cut|flip|hold   (shadow: bots are not touched)
-  python desk/desk.py open ASSET long|short STOP "why"   paper trade in the Desk's own account, risking 2%
+  python desk/desk.py open ASSET long|short STOP "why" [RISK%]   Desk paper trade, risking 1-3% (default 3), max 3 open
+  python desk/desk.py stop ASSET NEWSTOP          move a Desk trade's stop in its favour
   python desk/desk.py close ASSET "why"
   python desk/desk.py index                       rebuild desk/data/index.json for the journal page
 
@@ -280,6 +281,11 @@ def brief():
     pend = [r for r in rows if not r["px_72h"]]
     if pend:
         out.append("\nOpen calls: " + "; ".join(f"{r['utc']} {r['asset']} {r['view']} (invalid at {r['invalidation']})" for r in pend[-8:]))
+    try:
+        from quant import panel                               # desk/quant.py
+        out.append(panel())
+    except Exception as e:
+        out.append(f"\nQuant panel failed to load: {str(e)[:100]}")
     print("\n".join(out))
 
 
@@ -297,17 +303,21 @@ def call(asset, view, conf, inval, action, why):
     print("recorded", asset, view, action, "at", px[asset])
 
 
-def open_(asset, side, stop, why):
+def open_(asset, side, stop, why, risk_pct="3"):
     px, _ = price_now()
     book = load_book()
     if asset in book["open"]:
         sys.exit(f"{asset} already open")
+    if len(book["open"]) >= 3:
+        sys.exit("already 3 open trades (the maximum): close one first")
+    risk = min(float(risk_pct), 3.0) / 100
     e, st, s = px[asset], float(stop), 1 if side == "long" else -1
     if s * (e - st) <= 0:
         sys.exit("the stop must be below the entry for a long and above it for a short")
     eq = book_equity(book, px)
-    qty = min(eq * RISK / abs(e - st), eq * 5 / e)                  # 3% risk, at most 5x the account
-    book["open"][asset] = {"asset": asset, "side": s, "qty": qty, "entry": e, "stop": st, "t": now_ms(), "why": why}
+    qty = min(eq * risk / abs(e - st), eq * 5 / e)                  # 1-3% risk by conviction, at most 5x the account
+    book["open"][asset] = {"asset": asset, "side": s, "qty": qty, "entry": e, "stop": st, "t": now_ms(), "why": why,
+                           "risk_pct": risk * 100}
     book["cash"] -= FEE * qty * e
     BOOK.write_text(json.dumps(book, indent=1))
     print(f"opened {side} {asset} {qty:.6g} at {e} stop {st} (size ${qty * e:.0f}, account ${eq:.0f})")
@@ -321,6 +331,18 @@ def close(asset, why):
     print("closed", asset, book["closed"][-1]["pnl"])
 
 
+def move_stop(asset, stop):
+    """Move a Desk trade's stop (e.g. to break-even at +2R); only in the trade's favour."""
+    book = load_book()
+    p = book["open"][asset]
+    st = float(stop)
+    if p["side"] * (st - p["stop"]) <= 0:
+        sys.exit("a stop can only move in the trade's favour")
+    p["stop"] = st
+    BOOK.write_text(json.dumps(book, indent=1))
+    print("stop moved", asset, st)
+
+
 def index():
     days = sorted((p.stem for p in (D / "journal").glob("20*.md")), reverse=True)
     INDEX.write_text(json.dumps({"days": days, "updated": now_ms()}))
@@ -331,4 +353,4 @@ if __name__ == "__main__":
     DATA.mkdir(exist_ok=True)
     a = sys.argv[1:]
     {"brief": lambda: brief(), "call": lambda: call(*a[1:7]), "open": lambda: open_(*a[1:5]),
-     "close": lambda: close(*a[1:3]), "index": lambda: index()}[a[0]]()
+     "close": lambda: close(*a[1:3]), "stop": lambda: move_stop(*a[1:3]), "index": lambda: index()}[a[0]]()
