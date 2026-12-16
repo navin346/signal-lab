@@ -1,1 +1,4 @@
 t,utc,asset,view,conf,invalidation,action,bots_net,price,px_24h,px_72h,view_24h_pct,view_72h_pct,action_72h_pct,why
+1797400003572,2026-12-16 05:46,BTC,down,2,48500,none,0,44846,,,,,,"All trends down, near 30d low; but extreme fear (6), ETF flows turned positive last week, shorts liquidated 2x longs: no edge to act, bots flat"
+1797400005718,2026-12-16 05:46,ETH,unclear,2,1240,none,0,1407.9,,,,,,"Downtrend but +1.8% day, OI -6% and top traders net short (0.70): squeeze risk vs trend; bots flat"
+1797400007646,2026-12-16 05:46,SOL,down,2,62,none,0,55.881,,,,,,"Weakest of the three (-6% week, 15% of range), OI rising +4.6% into weakness; bots flat, no reason to open a Desk short at the lows"
