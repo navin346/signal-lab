@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write
   actions: write           # lets the run keep its own schedule enabled (see "keepalive")
+  issues: write            # the watchdog opens an issue (emailed to the owner) when the Desk misses a review
 
 concurrency:
   group: tick
@@ -36,6 +37,11 @@ jobs:
             git archive FETCH_HEAD data 2>/dev/null | tar -x -C docs || true
           fi
           ls -la docs/data docs/data/backups 2>/dev/null || true
+      - name: watchdog (alerts by GitHub issue if the Desk stops saving reviews)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python desk/watchdog.py
       - name: run one tick
         env:
           # optional: add an ANTHROPIC_API_KEY repository secret to let Claude read the news;

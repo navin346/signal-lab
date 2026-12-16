@@ -347,6 +347,13 @@ def tick():
     state["curve"] = state["curve"][-24 * 400:]
     state["trades"] = state["trades"][-8000:]
     state["last_tick"] = now
+    try:                                                   # the Desk should save a review about every 12 hours
+        desk_h = (now - json.loads((Path(__file__).resolve().parent.parent / "desk" / "data" / "index.json")
+                                   .read_text())["updated"]) / HOUR
+        if desk_h > 15:
+            errors["desk"] = f"no Desk review saved for {desk_h:.0f} hours"
+    except Exception:
+        pass
     state["errors"] = errors
     held_now = {c for s in ACTIVE for c in state["accounts"][s]["positions"]}
     state["marks"] = {c: marks[c] for c in set(universe.DIRECTIONAL) | set(top30) | held_now if c in marks}
