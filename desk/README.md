@@ -38,16 +38,25 @@ concentrate risk only where several independent pieces of evidence agree.
 - **Trend continuation.** Bots in, positioning not crowded, flows supportive: let the bots run; add your own trade
   on a pullback to the 20-period average with the trend.
 - **Capitulation flush.** Price and open interest falling together, funding negative, long liquidations spiking, a
-  liquidation cluster just taken out, MVRV low: book the bots' shorts (book50) and consider a tactical long with a
-  tight stop under the flush low.
-- **Squeeze fuel.** Price down but open interest rising, retail short, funding deeply negative: shorts are crowded,
-  and a reversal will be violent. Book shorts early; do not add new ones.
+  liquidation cluster just taken out, MVRV low. **Do not book the bots' shorts on these signs alone** (see below);
+  stop adding new shorts, and book half only once the bounce is confirmed (BTC 6%+ off its 72-hour low). A tactical
+  long needs that same confirmation, with the stop under the flush low.
+- **Squeeze fuel.** Price down but open interest rising, retail short, funding deeply negative: shorts are crowded.
+  Do not add new shorts; book on the confirmed bounce, not before.
 - **Euphoria exhaustion.** Price far above its averages (3+ ATR), funding very high, retail long, Korea premium hot,
-  open interest at highs: book 50% of longs; short only on a confirmed break.
+  open interest at highs: stop adding longs; book 50% once BTC is 6%+ off its 72-hour high; short only on a
+  confirmed break.
 - **Volatility mispricing.** Implied well below realized: expect expansion, so keep stops wider and size smaller.
   Implied well above realized: the market has priced the fear; fade the extremes.
 - **Rotation.** ETH/BTC turning, breadth improving, BTC dominance falling: alts outperform; express longs in liquid
   alts with low correlation to BTC.
+
+**Evidence on booking the bots' profits** (replay of the bots' real trades, Oct 12 - Dec 16; BACKTEST.md):
+booking half on the playbook's exhaustion signals alone would have cut the three best bots' profit from $482 to
+$363 (in a strong trend those signals fire early and repeatedly, mid-crash). Booking half only after a confirmed
+6% counter-move made $505 (+5%), 8% made $498, but 4% made $414: a small, fragile edge. So: the bots' trailing
+stops already do most of this job; book only on confirmation, and rarely. Your clearest value is your own trades
+and stopping the bots from adding into exhaustion, not taking their winners away early.
 
 ## Sizing and risk (your own paper book)
 - Conviction 1-2: no trade. Conviction 3: risk 1%. Conviction 4: risk 2%. Conviction 5 (3+ independent confirmations

@@ -652,6 +652,26 @@ Mechanical profit-taking adds little: only booking half at +4R helped a bit, and
 exits hurt. (The 10-coin list also shows again that the smaller coins drag the rule down: -70% drawdown here vs -29%
 on the five majors.) Not adopted; profit-booking is left to the Desk's judgment, scored in shadow.
 
+### Dec 16: would the Desk's playbook have helped the bots? (replay, Oct 12 - Dec 16)
+`backtest/desk_replay.py`: at each Desk review time (7:05 AM and 9:05 PM IST) since the lab started, the playbook's
+setups were computed from data known then (Gate.io BTC price, open interest, liquidations, funding; BTC daily ATR
+and 20-day average). When a setup fired against a bot position, half of it was booked at that hour's price; the
+rest kept its real outcome. Trend 2x, relative value and the chart reader, every real position.
+
+| booking rule | profit of the three bots |
+|---|---|
+| none (actual) | +$482 |
+| exhaustion signals (capitulation, squeeze fuel / euphoria, short squeeze) | +$363 |
+| the same + BTC 3+ ATR below its 20-day average | +$308 |
+| after a confirmed 4% counter-move off the 72-hour extreme | +$414 |
+| after a confirmed 6% counter-move | +$505 |
+| after a confirmed 8% counter-move | +$498 |
+
+Signals fired at 20 of 130 reviews, mostly mid-crash (Nov 13-21, Dec 3-6) while the trend still had far to run.
+Booking on exhaustion signs costs money; booking on a confirmed counter-move is roughly neutral to slightly
+positive and sensitive to the threshold. The playbook was changed accordingly. One window, one regime (a crash):
+judgement calls (news, macro) are not in this replay.
+
 ## Known biases (read before trusting any number)
 1. **Universe chosen with today's information.** The directional list and the top-30 are today's biggest coins. That includes some of last year's big winners (ZEC, HYPE). This flatters trend and momentum strategies.
 2. **Spot prices for perps.** The directional backtest uses Binance spot candles; live trades Hyperliquid perps. Funding is real Hyperliquid funding.
