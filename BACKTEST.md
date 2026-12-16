@@ -636,6 +636,22 @@ market cap. The XRP/BNB list is today's top five, so it carries hindsight; the r
 **Live (`trend_pro`):** core BTC, ETH, SOL, gold, Nasdaq + two rotating large caps, 3% risk a trade, positions capped at
 5x each and 5x in total, no pause rule; stops opening trades for good if equity falls 50% below its peak.
 
+### Dec 16: can the trend rule book profits nearer the top?
+Six years (Nov 2020 - Nov 2026), 10 coins (BTC ETH SOL XRP BNB DOGE ADA AVAX LINK LTC), the live trend rule at 2% risk.
+
+| variant | 2020-23 | 2023-26 | six years | max drawdown |
+|---|---|---|---|---|
+| live rule (2 ATR trail) | +16%/yr | +27%/yr | +21%/yr | -70% |
+| trail 1 ATR once +3 ATR in profit | +17% | +22% | +19% | -64% |
+| trail 1 ATR once +5 ATR | +19% | +26% | +22% | -69% |
+| book 50% at +2R | +18% | +20% | +19% | -60% |
+| book 50% at +4R | +23% | +26% | +24% | -65% |
+| exit on 4H RSI > 80 / < 20 | +19% | +8% | +14% | -60% |
+
+Mechanical profit-taking adds little: only booking half at +4R helped a bit, and not in the second half. Exhaustion
+exits hurt. (The 10-coin list also shows again that the smaller coins drag the rule down: -70% drawdown here vs -29%
+on the five majors.) Not adopted; profit-booking is left to the Desk's judgment, scored in shadow.
+
 ## Known biases (read before trusting any number)
 1. **Universe chosen with today's information.** The directional list and the top-30 are today's biggest coins. That includes some of last year's big winners (ZEC, HYPE). This flatters trend and momentum strategies.
 2. **Spot prices for perps.** The directional backtest uses Binance spot candles; live trades Hyperliquid perps. Funding is real Hyperliquid funding.

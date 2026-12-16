@@ -31,7 +31,7 @@ GATE = {"BTC": "BTC_USDT", "ETH": "ETH_USDT", "SOL": "SOL_USDT"}
 SUMMARY = "https://navin346.github.io/signal-lab/data/summary.json"
 FIELDS = ["t", "utc", "asset", "view", "conf", "invalidation", "action", "bots_net", "price", "px_24h", "px_72h",
           "view_24h_pct", "view_72h_pct", "action_72h_pct", "why"]
-START, RISK, FEE = 500.0, 0.02, 0.0006
+START, RISK, FEE = 500.0, 0.03, 0.0006
 UA = {"User-Agent": "Mozilla/5.0 (signal-lab desk)"}
 
 
@@ -55,9 +55,42 @@ def atr(bars, n=14):
     return sum(tr[-n:]) / n
 
 
+def coin(asset):
+    """Desk asset name -> Hyperliquid market: the five core names, or any Hyperliquid coin by its own name (e.g. NEAR)."""
+    return MARKETS.get(asset, asset)
+
+
 def price_now():
     ctx = market.contexts()
-    return {a: ctx[c]["mark"] for a, c in MARKETS.items() if c in ctx}, ctx
+    return {a: v["mark"] for a, v in ((a, ctx.get(coin(a))) for a in set(MARKETS) | set(ctx)) if v}, ctx
+
+
+def etf_flows():
+    """Daily US spot Bitcoin ETF net flows per fund ($M), from bitbo.io's table (sourced from issuer filings).
+    Returns [(date, {fund: flow}, total)], newest first. A 0.0 can mean 'not reported yet' for the latest days."""
+    import html as H
+    import re
+    s = requests.get("https://bitbo.io/treasuries/etf-flows/", timeout=30,
+                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"}).text
+    rows = [[H.unescape(re.sub("<[^>]+>", "", c)).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S)]
+            for r in re.findall(r"<tr[^>]*>(.*?)</tr>", s, re.S)]
+    head = next(r for r in rows if r and r[0] == "Date")
+    num = lambda x: float(x.replace(",", "")) if x not in ("", "-") else 0.0
+    return [(r[0], dict(zip(head[1:-1], map(num, r[1:-1]))), num(r[-1])) for r in rows
+            if r and r[0][:3] in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")]
+
+
+def beta_to_btc(c, days=30):
+    """30-day beta and correlation of a coin's daily returns to BTC's."""
+    a = [b["c"] for b in market.candles(c, days + 1, "1d", pause=0.2)]
+    b = [x["c"] for x in market.candles("BTC", days + 1, "1d", pause=0.2)]
+    n = min(len(a), len(b)) - 1
+    ra = [a[-i] / a[-i - 1] - 1 for i in range(1, n + 1)]
+    rb = [b[-i] / b[-i - 1] - 1 for i in range(1, n + 1)]
+    ma, mb = sum(ra) / n, sum(rb) / n
+    cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb)) / n
+    va, vb = sum((x - ma) ** 2 for x in ra) / n, sum((y - mb) ** 2 for y in rb) / n
+    return cov / vb, cov / (va * vb) ** 0.5
 
 
 def hourly_since(coin, t0):
@@ -79,7 +112,7 @@ def book_equity(book, px):
 def check_stops(book):
     """Close paper trades whose stop was touched since the last check (on Hyperliquid hourly candles)."""
     for a, p in list(book["open"].items()):
-        for b in hourly_since(MARKETS[a], p.get("checked", p["t"])):
+        for b in hourly_since(coin(a), p.get("checked", p["t"])):
             if (p["side"] > 0 and b["l"] <= p["stop"]) or (p["side"] < 0 and b["h"] >= p["stop"]):
                 fill = min(b["o"], p["stop"]) if p["side"] > 0 else max(b["o"], p["stop"])
                 _close(book, a, fill, b["t"] + HOUR, "stop hit")
@@ -117,7 +150,7 @@ def score_calls(rows):
             t = int(r["t"]) + h * HOUR
             if r[k] or t > now_ms():
                 continue
-            bars = market.candles(MARKETS[r["asset"]], min(1000, int((now_ms() - t) / HOUR) + 3), "1h", pause=0.2)
+            bars = market.candles(coin(r["asset"]), min(1000, int((now_ms() - t) / HOUR) + 3), "1h", pause=0.2)
             b = next((b for b in bars if b["t"] <= t < b["t"] + HOUR), None)
             if b:
                 r[k] = f"{b['c']:.6g}"
@@ -136,7 +169,7 @@ def score_calls(rows):
 def bots_net(summary, coin):
     """Sum of the bots' directions in this market (+1 per long, -1 per short), over the bots that matter."""
     net = 0
-    for b in ("trend_pro", "trend_2x", "rel_value", "confluence", "turbo"):
+    for b in ("trend_pro", "trend_2x", "rel_value", "confluence"):
         p = (summary.get("positions", {}).get(b) or {}).get(coin)
         if p:
             net += 1 if p["side"] > 0 else -1
@@ -195,15 +228,41 @@ def brief():
         out.append(f"\nOKX BTC perps, last 24h: taker buys ${buy / 1e9:.2f}B vs sells ${sell / 1e9:.2f}B (buy/sell {buy / sell:.2f})")
     except Exception as e:
         out.append(f"\nOKX taker volume unavailable ({str(e)[:60]})")
+    try:
+        fl = etf_flows()
+        last = fl[:6]
+        mtd = sum(t for _, _, t in fl)
+        out.append("\n## US spot Bitcoin ETF net flows ($M, per-fund issuer data via bitbo.io; newest day may be incomplete)")
+        out.append("| day | total | IBIT | FBTC | GBTC |\n|---|---|---|---|---|")
+        for d, f, t in last:
+            out.append(f"| {d} | {t:+,.1f} | {f.get('IBIT', 0):+,.1f} | {f.get('FBTC', 0):+,.1f} | {f.get('GBTC', 0):+,.1f} |")
+        out.append(f"Month to date: {mtd:+,.0f}M over {len(fl)} trading days. Latest day in the table: {fl[0][0]}.")
+    except Exception as e:
+        out.append(f"\nETF flows unavailable ({str(e)[:80]}): say so in the journal rather than quoting news figures.")
+    upd = s.get("updated")
+    if upd:
+        age = (now_ms() - upd) / HOUR
+        out.append(f"\nBots last ran {age:.1f} hours ago" + (" -- STALE: flag this in the journal" if age > 8 else ""))
     out.append("\n## Bots (paper)\n| bot | money | open positions |\n|---|---|---|")
-    for b in ("trend_pro", "trend_2x", "rel_value", "confluence", "turbo", "rotation", "carry"):
+    for b in ("trend_pro", "trend_2x", "rel_value", "confluence"):
         st = s.get("stats", {}).get(b)
         if not st:
             continue
         pos = s.get("positions", {}).get(b) or {}
         desc = ", ".join(f"{'L' if p['side'] > 0 else 'S'} {c}" for c, p in list(pos.items())[:10]) or "none"
         out.append(f"| {b} | ${st['equity']:.0f} ({st['return_pct']:+.1f}%) | {desc} |")
-    out.append("\nBots' net direction (+ long / - short, 5 main bots): " +
+    held = sorted({c for b in ("trend_pro", "trend_2x", "rel_value", "confluence")
+                   for c in (s.get("positions", {}).get(b) or {}) if ":" not in c and c != "BTC"})[:12]
+    rows_b = []
+    for c in held:
+        try:
+            be, co = beta_to_btc(c)
+            rows_b.append(f"{c} beta {be:.2f} corr {co:.2f}")
+        except Exception:
+            pass
+    if rows_b:
+        out.append("\nAltcoins the bots hold, 30-day beta / correlation to BTC: " + "; ".join(rows_b))
+    out.append("\nBots' net direction (+ long / - short, 4 bots): " +
                ", ".join(f"{a} {bots_net(s, c):+d}" for a, c in MARKETS.items()))
     eq = book_equity(book, px)
     out.append(f"\n## Desk paper account: ${eq:.2f} (started $500)")
@@ -232,7 +291,7 @@ def call(asset, view, conf, inval, action, why):
         s = {}
     rows = load_calls()
     rows.append({"t": now_ms(), "utc": utc(now_ms()), "asset": asset, "view": view, "conf": conf, "invalidation": inval,
-                 "action": action, "bots_net": bots_net(s, MARKETS[asset]), "price": f"{px[asset]:.6g}", "px_24h": "",
+                 "action": action, "bots_net": bots_net(s, coin(asset)), "price": f"{px[asset]:.6g}", "px_24h": "",
                  "px_72h": "", "view_24h_pct": "", "view_72h_pct": "", "action_72h_pct": "", "why": why})
     save_calls(rows)
     print("recorded", asset, view, action, "at", px[asset])
@@ -247,7 +306,7 @@ def open_(asset, side, stop, why):
     if s * (e - st) <= 0:
         sys.exit("the stop must be below the entry for a long and above it for a short")
     eq = book_equity(book, px)
-    qty = min(eq * RISK / abs(e - st), eq * 3 / e)                  # 2% risk, at most 3x the account
+    qty = min(eq * RISK / abs(e - st), eq * 5 / e)                  # 3% risk, at most 5x the account
     book["open"][asset] = {"asset": asset, "side": s, "qty": qty, "entry": e, "stop": st, "t": now_ms(), "why": why}
     book["cash"] -= FEE * qty * e
     BOOK.write_text(json.dumps(book, indent=1))
