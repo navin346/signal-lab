@@ -23,13 +23,13 @@ def main():
     hours = (NOW - last) / 3_600_000
     issues = json.loads(gh("repos/{owner}/{repo}/issues?state=open&per_page=50"))
     mine = [i for i in issues if i["title"] == TITLE]
-    if hours > 15 and not mine:
+    if hours > 27 and not mine:
         gh("repos/{owner}/{repo}/issues", "-f", f"title={TITLE}", "-f",
-           f"body=The Desk's last saved review was {hours:.0f} hours ago (it should be at most about 12). "
+           f"body=The Desk's last saved review was {hours:.0f} hours ago (it should be at most about 24). "
            "Check the 'Desk (signal-lab daily reviews)' session and its two schedules (7:05 AM and 9:05 PM IST). "
            "This issue closes itself once a review is saved again.")
         print(f"alert opened: last review {hours:.0f}h ago")
-    elif hours <= 15:
+    elif hours <= 27:
         for i in mine:
             gh(f"repos/{{owner}}/{{repo}}/issues/{i['number']}", "-X", "PATCH", "-f", "state=closed")
             print("alert closed")

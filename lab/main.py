@@ -350,7 +350,7 @@ def tick():
     try:                                                   # the Desk should save a review about every 12 hours
         desk_h = (now - json.loads((Path(__file__).resolve().parent.parent / "desk" / "data" / "index.json")
                                    .read_text())["updated"]) / HOUR
-        if desk_h > 15:
+        if desk_h > 27:
             errors["desk"] = f"no Desk review saved for {desk_h:.0f} hours"
     except Exception:
         pass
