@@ -43,6 +43,7 @@ He said it directly: "I wanted you to be my mentor and guide, why are you turnin
 - Don't open pull requests unless he asks.
 
 ## Where things stand (update this when it changes)
+- Full history, results, failures and next steps: `HANDOVER.md` (Dec 21, 2026).
 - Bots: trend_pro, trend_2x, rel_value, confluence, compared against holding BTC, gold and Nasdaq.
   Dashboard: https://navin346.github.io/signal-lab/
 - The Desk: reviews once a day at 9:05 PM IST (8:05 PM IST from the second Sunday of March). It runs its own
