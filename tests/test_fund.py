@@ -40,6 +40,9 @@ class Script(engine.Strategy):
                 br.market(o[0], o[1], br.equity() * o[2] / br.px[o[0]], T_, o[3])
 
 
+THREE = {"trend": fund.SLEEVES["trend"], "chart": {"bot": "confluence", "coins": None, "scale": 1.0}, "strong_weak": fund.SLEEVES["strong_weak"]}   # the engine copies any number
+
+
 def plan(size=1.0, trend=("both", T), chart=("both", T), sw=("both", T)):
     return {"regime": None, "size": size, "sleeves": {"trend": {"weight": trend[1], "side": trend[0]},
                                                       "chart": {"weight": chart[1], "side": chart[0]},
@@ -51,7 +54,7 @@ def play_out(bots, data, plan_fn, hours, with_fund=True, runner=engine.run, brok
     log, strat = [], list(bots)
     if with_fund:
         accts["f"] = engine.new_account(500.0)
-        strat.append(fund.Fund("f", list(data), {b.name: accts[b.name] for b in bots}, log, lambda t, day: plan_fn(t)))
+        strat.append(fund.Fund("f", list(data), {b.name: accts[b.name] for b in bots}, log, lambda t, day: plan_fn(t), sleeves=THREE))
     runner(strat, accts, data, lambda c, t: 0.0, 0, hours * HOUR, log)
     assert not with_fund or bool(strat[-1].error) == broken, strat[-1].error
     return accts, log
@@ -93,7 +96,7 @@ def test_nothing_is_lost_when_data_is_missing():
     # an hour in which the fund did not run: what the bot opened then is still followed
     accts, log = {n: engine.new_account(500.0) for n in ("confluence", "f")}, []
     b = Script("confluence", ["BTC"], {5: [("BTC", 1, 1.0, 10.0)]})
-    f = lambda: fund.Fund("f", ["BTC"], {"confluence": accts["confluence"]}, log, lambda t, day: plan())
+    f = lambda: fund.Fund("f", ["BTC"], {"confluence": accts["confluence"]}, log, lambda t, day: plan(), sleeves=THREE)
     go = lambda strat, t0, t1: engine.run(strat, accts, {"BTC": flat["BTC"]}, lambda c, t: 0.0, t0 * HOUR, t1 * HOUR, log)
     go([b, f()], 0, 4), go([b], 4, 6), go([b, f()], 6, 9)
     assert accts["f"]["positions"]["BTC"]["qty"] > 0
@@ -215,10 +218,10 @@ def test_plays_switch_on_and_off():
     assert on(dn, **crowd) == ["trapped_crowd"] and on(dn, retail=2.3) == [] and on(dn, retail=2.3, us_price=-0.001) == ["trapped_crowd"]
     assert on(dict(dn, price=75.0), **crowd) == ["stretched_fall"] and on(up, **crowd) == [] and on(dn, retail=None, fear=12, us_price=None) == []
     d = fund.play_dials(["stretched_fall", "lean_in", "rebound"])
-    assert d == {"size": 0.75, "trend": 1.0, "chart": 1.0, "strong_weak": 1.5}
+    assert d == {"size": 0.75, "trend": 1.0, "strong_weak": 1.5}
     p = fund.compose("up", {"size": 1.5}, ["broad_rise", "lean_in"])
     assert p["size"] == 1.5 * fund.MAX_SIZE and fund.compose("up", {"size": 0.75}, ["broad_rise", "lean_in"])["size"] == 0.75 * fund.MAX_SIZE, "a dial always counts, at the cap too"
-    assert fund.compose("up", None, ["broad_rise", "lean_in"])["size"] == fund.MAX_SIZE and fund.compose("down", None, ["rebound"])["sleeves"]["strong_weak"]["weight"] == T * 1.5
+    assert fund.compose("up", None, ["broad_rise", "lean_in"])["size"] == fund.MAX_SIZE and fund.compose("down", None, ["rebound"])["sleeves"]["strong_weak"]["weight"] == 0.75
 
 
 def test_who_is_buying_uses_only_published_days():
@@ -231,13 +234,13 @@ def test_who_is_buying_uses_only_published_days():
 def test_the_manager_multiplies_the_autopilot_and_goes_stale():
     rg = fund.Regime(bars([100 * 1.004 ** i for i in range(200)], step=DAY))
     now, hot = 160 * DAY, dict(QUIET, breadth=0.8)
-    f = fund.managed([{"t": now, "dials": dict(fund.NEUTRAL, size=0.5, chart=0.5), "call": "down", "call_until": now + 2 * DAY}], rg)
+    f = fund.managed([{"t": now, "dials": dict(fund.NEUTRAL, size=0.5, trend=0.5), "call": "down", "call_until": now + 2 * DAY}], rg)
     auto = fund.autopilot(rg)
     assert auto(now, QUIET)["size"] == fund.PLAYBOOK["up"]["size"] and auto(now, hot)["size"] == min(fund.MAX_SIZE, 1.5 * fund.PLAYBOOK["up"]["size"])
     assert f(now - HOUR, hot) == auto(now - HOUR, hot)                                              # before the first review
     p = f(now + HOUR, dict(QUIET, funding=-0.1))
     assert p["by"] == "manager" and p["regime"] == "down" and p["plays"] == ["stretched_fall"]
-    assert p["size"] == 0.25 * fund.PLAYBOOK["down"]["size"] and abs(p["sleeves"]["chart"]["weight"] - T / 2) < 1e-9
+    assert p["size"] == 0.25 * fund.PLAYBOOK["down"]["size"] and abs(p["sleeves"]["trend"]["weight"] - 0.25) < 1e-9
     q = f(now + 2 * DAY + HOUR, hot)
     assert q["regime"] == "up" and q["size"] == 1.5                                                  # the call ran out, the dials still count
     assert f(now + 3 * DAY, hot) == auto(now + 3 * DAY, hot)                                         # two missed reviews
@@ -248,13 +251,13 @@ def test_the_manager_multiplies_the_autopilot_and_goes_stale():
 def test_both_ai_and_autopilot_books_read_the_same_day_once_a_day():
     data = {"BTC": bars([100.0] * 60)}
     bot = Script("rel_value_14", ["BTC"], {})
-    accts = {n: engine.new_account(500.0) for n in ["rel_value_14", "trend_2x", "confluence"] + fund.BOOKS}
+    accts = {n: engine.new_account(500.0) for n in ["rel_value_14", "trend_2x"] + fund.BOOKS}
     asked, log = [], []
 
     def signals(t):
         asked.append(t)
         return {"breadth": 0.5, "funding": 0.1}
-    fb = fund.books({k: accts[k] for k in ("rel_value_14", "trend_2x", "confluence")}, ["BTC"], data["BTC"], log, [], signals)
+    fb = fund.books({k: accts[k] for k in ("rel_value_14", "trend_2x")}, ["BTC"], data["BTC"], log, [], signals)
     assert [b.name for b in fb][0] == "fund_auto", "the autopilot goes first: the manager's book copies its readings"
     accts["fund_auto"]["mem"]["peak"] = 1000.0                                                       # half its peak: lean in
     engine.run([bot] + fb, accts, data, lambda c, t: 0.0, 0, 55 * HOUR, log)
@@ -268,7 +271,7 @@ PK = {"id": "2027-01-04-2107", "t": 10 ** 12, "regime": "up", "active": ["broad_
 TEXT = "76% of the top 30, BTC +9.4% from the average, funding +33.8% a year, 71,200 and 14%"
 OK = {"packet": PK["id"], "market": {"call": "up", "why": "up 14% in 30 days"}, "dials": dict(fund.NEUTRAL), "confidence": 3, "likelier_mistake": "too small",
       "reason": "The autopilot already presses", "evidence": ["76% are above their average", "BTC 9% above"], "against": "funding is hot", "wrong_if": "below 71,200",
-      "yesterday": "first review", "analysts": {"trend": "fine", "chart": "fine", "strong_weak": "fine", "old_relative_value": "fine"}}
+      "yesterday": "first review", "analysts": {"trend": "fine", "strong_weak": "fine"}}
 
 
 def with_(**kw):
@@ -278,14 +281,14 @@ def with_(**kw):
 def test_the_managers_plan_is_checked():
     dial = lambda **kw: dict(fund.NEUTRAL, **kw)
     bad = lambda p, past=(), pk=PK: " ".join(M.check_plan(p, pk, list(past), TEXT))
-    assert bad(OK) == "" and bad(with_(dials=dial(chart=1.25))) == ""
+    assert bad(OK) == "" and bad(with_(dials=dial(trend=1.25))) == ""
     assert "steps of 0.25" in bad(with_(dials=dial(size=1.4))) and "between" in bad(with_(dials=dial(size=3)))
-    assert "at most two" in bad(with_(dials={"size": 1.25, "trend": 0.5, "chart": 0.5, "strong_weak": 1.0}))
+    assert "at most two" in bad(with_(dials={"size": 1.25, "trend": 0.5, "strong_weak": 0.5}))
     assert "missing" in bad(with_(against="")) and "missing" in bad(with_(yesterday="")) and "packet must be" in bad(with_(packet="old"))
     assert "say it in 80" in bad(with_(reason="word " * 81)) and bad(with_(reason="word " * 80)) == ""
     assert "one line each" in bad(with_(analysts={"trend": "fine"})) and "too small" in bad(with_(likelier_mistake="none"))
     # evidence: real numbers from the packet, and more proof the further the plan is from what was tested
-    assert "two facts" in bad(with_(dials=dial(trend=0.5, chart=1.5), evidence=["it feels weak", "BTC is 9% above"]))
+    assert "two facts" in bad(with_(dials=dial(trend=0.5, strong_weak=1.5), evidence=["it feels weak", "BTC is 9% above"]))
     assert "not in the packet: 82" in bad(with_(evidence=["82% are above their average"])) and bad(with_(evidence=["funding 34% a year"])) == ""
     cut = with_(dials=dial(size=0.5))
     assert "works against a tested play" in bad(cut)
@@ -293,22 +296,22 @@ def test_the_managers_plan_is_checked():
     fall = dict(PK, regime="down", active=[], plays_ask=dict(fund.NEUTRAL), market={"regime": "down", "price": 90.0, "avg100": 100.0}, day=QUIET)
     assert "1.5 is the most" in bad(with_(dials=dial(size=1.5, trend=1.5), confidence=5, evidence=["76% broad", "BTC 9% above", "funding 34%"]))
     assert "1.25 times the autopilot's risk in a falling market" in bad(with_(market={"call": "down", "why": "x"}, dials=dial(size=1.25)), pk=fall)
-    assert "in a falling market" in bad(with_(market={"call": "down", "why": "x"}, dials=dial(chart=1.5, strong_weak=1.5)), pk=fall), "the same through the back door"
-    assert "only 0.33 times" in bad(with_(market={"call": "down", "why": "x"}, dials=dial(chart=0, strong_weak=0)), pk=fall)
-    assert bad(with_(market={"call": "down", "why": "x"}, dials=dial(chart=1.5, trend=0.5)), pk=fall) == "", "moving risk from one analyst to another is not more risk"
+    assert "in a falling market" in bad(with_(market={"call": "down", "why": "x"}, dials=dial(trend=1.5, strong_weak=1.5)), pk=fall), "the same through the back door"
+    assert "only 0.25 times" in bad(with_(market={"call": "down", "why": "x"}, dials=dial(trend=0.25, strong_weak=0.25)), pk=fall)
+    assert bad(with_(market={"call": "down", "why": "x"}, dials=dial(strong_weak=1.5, trend=0.5)), pk=fall) == "", "moving risk from one analyst to another is not more risk"
     # dates are not facts, news needs two sites, and the reason is held to the packet too
     two = [{"what": "x", "date": "Dec 21", "sources": ["https://a.com/1", "https://www.b.org/2"]}]
-    dated = with_(dials=dial(chart=1.25), evidence=["the vote is on December 21", "it was due 2026-12-20 at 7:00 PM"])
+    dated = with_(dials=dial(trend=1.25), evidence=["the vote is on December 21", "it was due 2026-12-20 at 7:00 PM"])
     assert "two facts" in bad(dated) and bad(dict(dated, news=two * 2)) == "" and "two sources" in bad(dict(dated, news=[dict(two[0], sources=["https://a.com/1", "https://a.com/2"])]))
     assert "not in the packet: 55" in bad(with_(reason="55 coins say so")) and "not in the packet: 12.5" in bad(with_(market={"call": "up", "why": "12.5% up"}))
     assert bad(with_(market={"call": "down", "why": "x"}, dials=dial(size=0.75)), pk=fall) == ""
     # no fidgeting
-    past, calm = [{"t": PK["t"] - DAY, "regime": "up", "dials": dial(chart=1.5)}], dict(PK, active=[], plays_ask=dict(fund.NEUTRAL), day=QUIET)
-    blocked = [dict(past[0], dials=dial(chart=0.5), t=PK["t"] - 2 * DAY), dict(past[0], dials=dial(), verdict="block")]
-    assert bad(with_(dials=dial(chart=0.5)), blocked, calm) == "", "a block was the judge's move, not his"
-    assert "other way" in bad(with_(dials=dial(chart=0.5)), past, calm) and bad(with_(dials=dial(chart=1.5)), past) == "" and bad(OK, past) == ""
+    past, calm = [{"t": PK["t"] - DAY, "regime": "up", "dials": dial(strong_weak=1.5)}], dict(PK, active=[], plays_ask=dict(fund.NEUTRAL), day=QUIET)
+    blocked = [dict(past[0], dials=dial(strong_weak=0.5), t=PK["t"] - 2 * DAY), dict(past[0], dials=dial(), verdict="block")]
+    assert bad(with_(dials=dial(strong_weak=0.5)), blocked, calm) == "", "a block was the judge's move, not his"
+    assert "other way" in bad(with_(dials=dial(strong_weak=0.5)), past, calm) and bad(with_(dials=dial(strong_weak=1.5)), past) == "" and bad(OK, past) == ""
     older = [dict(past[0], t=PK["t"] - 5 * DAY), dict(past[0], t=PK["t"] - DAY)]
-    assert bad(with_(dials=dial(chart=0.5)), older, calm) == "", "the last move was five days ago"
+    assert bad(with_(dials=dial(strong_weak=0.5)), older, calm) == "", "the last move was five days ago"
     assert M.numbers("Dec 21, 2026: 1,234.50 at 9:05 PM, -3% by 5 January") == [(1234.5, 2), (3.0, 0)]
     assert M.unknown("15% and 14%", [14.5]) == [] and M.unknown("16%", [14.5]) == ["16"]
     assert M.numbers("declined 77.7%, market 88.8%, on 3 May") == [(77.7, 1), (88.8, 1)], "words that only start like a month"
@@ -347,22 +350,22 @@ def test_the_judge_is_checked_and_a_full_review_is_filed():
             return False
         try:
             (M.TODAY / "packet.md").write_text(TEXT)
-            call = with_(market={"call": "down", "why": "x"}, confidence=4, evidence=["76% broad", "9% above", "34% a year"], dials=dict(fund.NEUTRAL, chart=0.5))
+            call = with_(market={"call": "down", "why": "x"}, confidence=4, evidence=["76% broad", "9% above", "34% a year"], dials=dict(fund.NEUTRAL, trend=0.5))
             put("packet", dict(PK, t=M.now_ms())), put("draft", OK), put("verdict", v), put("final", call)
             assert refused("answers"), "a revise verdict without answers must not be filed"
             put("final", dict(call, answers=[{"point": "funding", "response": "accept", "because": "costs 0.1% a day"}]))
             M.submit()
             plans = json.loads(M.PLANS.read_text())
-            assert plans[-1]["dials"]["chart"] == 0.5 and plans[-1]["call"] == "down" and refused("already filed")
+            assert plans[-1]["dials"]["trend"] == 0.5 and plans[-1]["call"] == "down" and refused("already filed")
             page = next(M.JOURNAL.glob("*.md"))
-            assert "Fund manager" in page.read_text() and "\n\n**Plan:** Signal Vote x0.5" in page.read_text() and json.loads(M.DESK_INDEX.read_text())["days"]
+            assert "Fund manager" in page.read_text() and "\n\n**Plan:** Breakout x0.5" in page.read_text() and json.loads(M.DESK_INDEX.read_text())["days"]
             assert M.naveens_notes() == []
             page.write_text(page.read_text() + "Press harder when\nit rises.\n")
             assert M.naveens_notes() == [f"- **Naveen wrote on {page.stem}:** Press harder when it rises."]
             t0 = plans[-1]["t"]
             again = lambda days: M.running_call(M.decisions(), t0 + days * DAY)[0]
             assert [again(x) for x in (1, 2, 2.98, 3.01)] == ["down", "down", None, None], "three evenings, not a fourth that dies the same night"
-            assert abs(M.decisions()[-1]["share"] - fund.risk(fund.compose("down", {"chart": 0.5})) / fund.risk(fund.compose("up", None, ["broad_rise"]))) < 1e-3, "an overrule counts as risk"
+            assert abs(M.decisions()[-1]["share"] - fund.risk(fund.compose("down", {"trend": 0.5})) / fund.risk(fund.compose("up", None, ["broad_rise"]))) < 1e-3, "an overrule counts as risk"
             # the next evening: the overrule goes on and keeps its end date; a blocked plan puts the fund on autopilot
             pk2 = dict(PK, id="next", t=M.now_ms(), running_call="down", running_until=plans[-1]["call_until"])
             nxt = with_(packet="next", market={"call": "down", "why": "x"})
@@ -385,7 +388,7 @@ def test_the_packet_measures_honestly():
     curve = [{"t": i * H, "eq": {"a": 100.0 + i}} for i in range(0, 200, 4)]
     assert abs(M.moves(curve, "a", 1, 196 * H) - (296 / 272 - 1)) < 1e-9 and M.moves(curve, "a", 30, 196 * H) is None and M.moves(curve, "b", 1, 0) is None
     pos = lambda side, stop, entry=100.0, opened=0: {"side": side, "stop": stop, "opened": opened, "entry": entry}
-    s = {"updated": 40 * H, "engine_T": 40 * H, "marks": {"BTC": 100.0}, "positions": {"confluence": {"BTC": pos(1, 101.0)}, "trend_2x": {"BTC": pos(-1, 105.0, 99.0, 38 * H)}},
+    s = {"updated": 40 * H, "engine_T": 40 * H, "marks": {"BTC": 100.0}, "positions": {"rel_value_14": {"BTC": pos(1, 101.0)}, "trend_2x": {"BTC": pos(-1, 105.0, 99.0, 38 * H)}},
          "trades": [{"strategy": "trend_2x", "side": "long", "asset": "BTC", "pnl": 12.5, "reason": "stop", "closed": 39 * H, "entry": 90.0, "exit": 100.5},
                     {"strategy": "rel_value_14", "side": "short", "asset": "BTC", "pnl": -3, "reason": "rebalance", "closed": 39 * H, "entry": 90.0, "exit": 140.0}]}
     did, odd = M.activity(s, 40 * H, candles=lambda *a, **k: bars([100.0] * 40, wick=0.01))
@@ -406,9 +409,9 @@ def test_only_facts_with_a_known_worth_are_shown():
     day = {"stable": 0.014, "us_price": -0.0011, "funds": -900.0, "retail": 2.3, "fear": 12}
     up, stretched = {"regime": "up", "price": 110, "avg100": 100}, {"regime": "down", "price": 60, "avg100": 100}
     rows, where = M.facts_table(day, up)
-    assert where.startswith("a rising market, where its usual day is +0.76%") and len(rows) == 5 and "+0.50% a day | likely | 394" in rows[0] and "nothing" in rows[2] and "never measured" in rows[4]
+    assert where.startswith("a rising market, where its usual day is +0.93%") and len(rows) == 5 and "+0.61% a day | likely | 394" in rows[0] and "nothing" in rows[2] and "never measured" in rows[4]
     rows, where = M.facts_table(dict(day, stable=-0.01), stretched)
-    assert where.startswith("a stretched fall") and len(rows) == 5 and sum("| nothing |" in x for x in rows) == 3 and "never measured" in rows[2] and M.facts_table({}, up)[0] == []
+    assert where.startswith("a stretched fall") and len(rows) == 5 and sum("| nothing |" in x for x in rows) == 2 and "never measured" in rows[2] and M.facts_table({}, up)[0] == []
     assert "already in Trapped crowd" in M.facts_table({"fear": 12}, dict(stretched, price=90))[0][0]
 
 
@@ -427,14 +430,14 @@ def test_the_score_separates_judgement_from_size():
     assert abs(well_timed["share"] - 1) < 1e-9 and abs(well_timed["judgement"] - 1.5) < 1e-9 and M.score([])["judgement"] == 0
 
 
-def test_four_bots_and_the_fund_follows_the_new_relative_value():
+def test_two_bots_and_every_one_is_followed_and_watched():
     from lab import main
-    assert sorted(main.ACTIVE) == ["confluence", "rel_value", "rel_value_14", "trend_2x"] and fund.SLEEVES["strong_weak"]["bot"] == "rel_value_14"
-    old, new = main.build(["BTC", "ETH"], {"rel_value": ["XMR"], "rel_value_14": ["TAO"]})
-    assert (old.name, old.p["lookback_d"], old.coins) == ("rel_value", 7, ["BTC", "ETH", "XMR"])
+    assert sorted(main.ACTIVE) == ["rel_value_14", "trend_2x"] == sorted(d["bot"] for d in fund.SLEEVES.values()) == sorted(M.WATCH.values())
+    new, = main.build(["BTC", "ETH"], {"rel_value_14": ["TAO"]})
     assert (new.name, new.p["lookback_d"], new.coins) == ("rel_value_14", 14, ["BTC", "ETH", "TAO"])
-    assert {k: v for k, v in old.p.items() if k != "lookback_d"} == {k: v for k, v in new.p.items() if k != "lookback_d"}
-    assert set(M.WATCH.values()) == set(main.ACTIVE), "the manager watches every bot"
+    assert set(main.RETIRED_V2) >= {"confluence", "rel_value"} and not set(main.RETIRED_V2) & set(main.ACTIVE)
+    assert all("chart" not in p["dials"] for p in main.load_plans()) and len(main.load_plans()) >= 2, "the reviews filed before the change still count"
+    assert set(fund.PLAYBOOK["up"]["sleeves"]) == set(fund.SLEEVES) == set(fund.DIALS) - {"size"}
 
 
 def test_the_replay_is_loaded_once_and_leaves_the_bots_alone(tmp_path=None):

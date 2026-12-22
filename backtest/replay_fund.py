@@ -1,7 +1,7 @@
 """Sarathi's Fund and Strong vs Weak 14, replayed from November 22 to December 22, 2026 as $500 accounts.
 
 Both were built on December 22, so their month before that day is a replay, not a live record. It is as close to live as it can get:
-- Breakout and Signal Vote are not simulated. Their real paper trades (same hours, prices and sizes) are read from the live log.
+- Breakout is not simulated. Its real paper trades (same hours, prices and sizes) are read from the live log.
 - Strong vs Weak 14 runs the live strategy code on Hyperliquid's hourly prices and the top-30 list the lab really used on each day.
 - The fund runs the live fund code with the readings that were public at each daily close.
 - Sarathi did not exist yet, so his dials are at 1: this is what the fixed rules would have done, not his judgement.
@@ -146,7 +146,7 @@ def main():
             b.name = name
             b.prepare({c: x if c in universe.DIRECTIONAL else [q for q in x if q["t"] >= T - 480 * HOUR] for c, x in data.items()})
             part = {c: [q for q in x if T - 48 * HOUR <= q["t"] < nxt] for c, x in data.items()}
-            engine.run([*others[:2], b, *others[2:]], accts, {c: x for c, x in part.items() if len(x) > 1}, rate, T, nxt, log, curve=curve, curve_every_h=1)
+            engine.run([*others[:1], b, *others[1:]], accts, {c: x for c, x in part.items() if len(x) > 1}, rate, T, nxt, log, curve=curve, curve_every_h=1)
             T = nxt
         return log
 
@@ -161,20 +161,20 @@ def main():
     print("  only real:", sorted(set(real) - set(mine))[:6], "\n  only replayed:", sorted(set(mine) - set(real))[:6])
 
     # ---- the replay
-    log, curve, accts = [], [], {"trend_2x": engine.new_account(500), "confluence": engine.new_account(500)}
+    log, curve, accts = [], [], {"trend_2x": engine.new_account(500)}
     accts["rel_value_14"] = engine.new_account(500)
-    rec = [Recorded(n, state, accts[n], log) for n in ("trend_2x", "confluence")]
+    rec = [Recorded(n, state, accts[n], log) for n in ("trend_2x",)]
     for n in fund.BOOKS:
         accts[n] = engine.new_account(fund.START)
-    books = fund.books({n: accts[n] for n in ("trend_2x", "confluence", "rel_value_14")}, coins, data["BTC"], log, load_plans(), signals)
+    books = fund.books({n: accts[n] for n in ("trend_2x", "rel_value_14")}, coins, data["BTC"], log, load_plans(), signals)
     run("rel_value_14", accts["rel_value_14"], T0 - HOUR, [*rec, *books], accts, log, curve)
     assert not any(b.error for b in books), [b.error for b in books]
     for t in log:
         t["replayed"] = True
-    out = {"from": T0, "until": end, "accounts": {n: accts[n] for n in SEEDED}, "trades": [t for t in log if t["strategy"] in SEEDED],
+    out = {"version": 2, "from": T0, "until": end, "accounts": {n: accts[n] for n in SEEDED}, "trades": [t for t in log if t["strategy"] in SEEDED],
            "curve": [{"t": p["t"], "eq": {n: p["eq"][n] for n in SEEDED}} for p in curve]}
     Path(a.out).write_text(json.dumps(out, separators=(",", ":")))
-    live = {n: state["curve"][-1]["eq"][n] for n in ("trend_2x", "confluence")}
+    live = {n: state["curve"][-1]["eq"][n] for n in ("trend_2x",)}
     print("money at the end:", curve[-1]["eq"], "| the live page says", live)
     last = None
     for T in range(T0, end + 1, DAY):

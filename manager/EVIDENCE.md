@@ -12,7 +12,37 @@ together are likely but not proven: 6 random timings in 100 did as well.
 **Since Dec 22 the fund follows Strong vs Weak 14 (14 days) instead of the old one (7 days).** Tables marked (new) are measured with it. The
 others were run with the old one: read them for the direction, not for the exact number.
 
-## The result (new)
+## Since December 22, evening: two bots (read this first)
+Naveen closed Signal Vote and Strong vs Weak 7. The autopilot, now called **Snowball**, copies Breakout and Strong vs Weak 14, half each. Same six years, same costs:
+| | a year | worst fall | 2020-23 | 2023-26 |
+|---|---|---|---|---|
+| Plain: half each, normal size | +90% | -40% | +77% | +104% |
+| Equal halves, size 1.4 (`fund_equal`) | +132% | -53% | +110% | +155% |
+| Playbook | +197% | -54% | +147% | +255% |
+| **Snowball: the playbook plus five plays** | **+434%** | **-65%** | **+302%** | **+603%** |
+| Snowball at three quarters / half / a third of the size | +296% / +153% / +86% | -57% / -41% / -29% | | |
+
+| play | playbook + this play alone | Snowball without it |
+|---|---|---|
+| Broad rise | +237%, -62% | +377%, -59% |
+| Trapped crowd | +241%, -59% | +342%, -65% |
+| Stretched fall | +212%, -51% | +413%, -65% |
+| Lean in | +257%, -62% | +340%, -59% |
+| Rebound | +212%, -50% | +403%, -67% |
+
+Usual day: rising +0.93%, sideways +0.37%, falling +0.51%, stretched fall -0.09%. By year: 2021 +1298%, 2022 +258%, 2023 +79%, 2024 +783%, 2025 +163%, 2026 +933%.
+After 19 days it was down 40% of the time, after 60 days 26%. The facts table in the evening packet (`manager/run.py`) is measured on this version.
+
+**Why two instead of four** ($500 over 5 years / 3 years / 2 years / 3 months): the autopilot on three bots $139,898 / $29,664 / $5,647 / $748; without Signal Vote
+$723,781 / $133,359 / $13,833 / $778; without Breakout $33,158 / $9,240 / $1,672 / $576. At a plain equal size the order is the same. The price is a deeper worst fall (65% against 57%).
+
+**Don't believe the big number.** The rules were chosen on these same years. Slightly worse prices (0.12% instead of 0.02% a trade) turned $723,546 into $134,527, and without its
+ten best days it was $25,676. If the future keeps half of the growth, the chance of $130,000 from $500 in five years is 20%, with worse prices 12%; if it keeps a quarter, 4 to 5%.
+A halving on the way is almost certain (93 to 99%). Several mixes were compared on the same data, so the choice of these two is itself a little flattered.
+
+**Everything below was measured with three bots (Signal Vote included) unless it says otherwise.** Read it for the direction.
+
+## The result (new, three bots)
 | | a year | worst fall | 2020-23 | 2023-26 |
 |---|---|---|---|---|
 | Trend rule, top 5 coins, 3% risk | +50% | -62% | +14% | +95% |

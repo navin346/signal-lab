@@ -2,6 +2,10 @@
 
 *Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
 relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+*December 22, 10:30 PM:* **three strategies and a monitor.** 1. Strong vs Weak 14 (`rel_value_14`). 2. Breakout (`trend_2x`). 3. **Snowball** (`fund_auto`), the aggressive one: both bots, sized
+by the tested rules. Sarathi (`fund_manager`) watches all three and copies Snowball with his own changes. Signal Vote and Strong vs Weak 7 are closed.
+**January 10:** choose one or both of 1 and 2 for a first real $100 on Hyperliquid (separate private repository). **March 31:** cutoff for Snowball and Sarathi.
+Naveen adds money month by month only once he is comfortable with how it trades; no fixed amount.
 
 One page per live paper bot: what it bets on, why it should work, its rules, its evidence, how it fails, and when we
 shut it down. Code: https://github.com/navin346/signal-lab (`lab/`). Research log: `BACKTEST.md`. Every trade:

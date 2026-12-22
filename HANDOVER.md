@@ -2,6 +2,10 @@
 
 *Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
 relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+*December 22, 10:30 PM:* **three strategies and a monitor.** 1. Strong vs Weak 14 (`rel_value_14`). 2. Breakout (`trend_2x`). 3. **Snowball** (`fund_auto`), the aggressive one: both bots, sized
+by the tested rules. Sarathi (`fund_manager`) watches all three and copies Snowball with his own changes. Signal Vote and Strong vs Weak 7 are closed.
+**January 10:** choose one or both of 1 and 2 for a first real $100 on Hyperliquid (separate private repository). **March 31:** cutoff for Snowball and Sarathi.
+Naveen adds money month by month only once he is comfortable with how it trades; no fixed amount.
 *December 22, evening:* the fund is a $500 account, replayed from November 22 (`backtest/replay_fund.py`, `lab/seed_fund.json`). The dashboard shows all five as
 if each had started with $500 that day; every name links to its one-page explanation with an example.
 
@@ -26,7 +30,7 @@ Read next: `MENTOR.md` (how to work with Naveen), `desk/STRATEGIES.md` (bot rule
 ---
 
 ## 1. Goal
-- Grow a small account fast: $100 to start, plus $100 a month. The dream is 1% a day, or $50k in 1-2 years.
+- Grow a small account fast: $100 to start, more once he is comfortable with how it trades (no fixed monthly amount). The dream is 1% a day, or $50k in 1-2 years.
 - Limit: a 25-30% fall from the peak is acceptable. A wipe-out is not.
 - Keep it free or very cheap.
 - **What the evidence says:** nothing tested gets near 1% a day safely. The best backtests make tens of percent a
@@ -228,7 +232,7 @@ How to read this:
 2. **Pick one,** on those checks and not on who is ahead that day.
 3. **Settle the risk per trade.** Both bots fell 38% in backtest, past the 25-30% limit. Recommendation: go live at 2% or
    less, on the big markets. If that differs from the paper bot, backtest that exact setup first.
-4. **Start with $100,** next to the same amount held in spot BTC. Add $100 a month only while it tracks the backtest.
+4. **Start with $100,** next to the same amount held in spot BTC. Add money only while it tracks the backtest, and only when Naveen says so.
 5. **Decide on the Desk.** It stays only if its own book beat doing nothing. If it still hasn't traded, it hasn't
    beaten anything: switch it off.
 

@@ -169,7 +169,7 @@ def score_calls(rows):
 def bots_net(summary, coin):
     """Sum of the bots' directions in this market (+1 per long, -1 per short), over the bots that matter."""
     net = 0
-    for b in ("trend_2x", "rel_value", "rel_value_14", "confluence"):
+    for b in ("trend_2x", "rel_value_14"):
         p = (summary.get("positions", {}).get(b) or {}).get(coin)
         if p:
             net += 1 if p["side"] > 0 else -1
@@ -244,14 +244,14 @@ def brief():
         age = (now_ms() - upd) / HOUR
         out.append(f"\nBots last ran {age:.1f} hours ago" + (" -- STALE: flag this in the journal" if age > 8 else ""))
     out.append("\n## Bots (paper)\n| bot | money | open positions |\n|---|---|---|")
-    for b in ("trend_2x", "rel_value", "rel_value_14", "confluence"):
+    for b in ("trend_2x", "rel_value_14"):
         st = s.get("stats", {}).get(b)
         if not st:
             continue
         pos = s.get("positions", {}).get(b) or {}
         desc = ", ".join(f"{'L' if p['side'] > 0 else 'S'} {c}" for c, p in list(pos.items())[:10]) or "none"
         out.append(f"| {b} | ${st['equity']:.0f} ({st['return_pct']:+.1f}%) | {desc} |")
-    held = sorted({c for b in ("trend_2x", "rel_value", "rel_value_14", "confluence")
+    held = sorted({c for b in ("trend_2x", "rel_value_14")
                    for c in (s.get("positions", {}).get(b) or {}) if ":" not in c and c != "BTC"})[:12]
     rows_b = []
     for c in held:

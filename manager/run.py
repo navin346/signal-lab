@@ -33,45 +33,43 @@ SUMMARY = "https://navin346.github.io/signal-lab/data/summary.json"
 CALENDAR = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 HOUR, DAY = 3_600_000, 86_400_000
 IST = timezone(timedelta(hours=5, minutes=30))
-NAMES = {"trend": "Breakout", "chart": "Signal Vote", "strong_weak": "Strong vs Weak 14", "old_relative_value": "Strong vs Weak 7"}
-BOT = {"trend": "trend_2x", "chart": "confluence", "strong_weak": "rel_value_14"}
-WATCH = dict(BOT, old_relative_value="rel_value")          # all four bots; the fund follows the first three
+NAMES = {"trend": "Breakout", "strong_weak": "Strong vs Weak 14"}
+BOT = {"trend": "trend_2x", "strong_weak": "rel_value_14"}
+WATCH = dict(BOT)                                         # every bot is followed by the fund
 MARKET = {"up": "rising", "sideways": "sideways", "down": "falling"}
 SIDE = {"both": "longs and shorts", "long": "longs only", "short": "shorts only", "off": "off"}
-# name, on when, what it made in six years when added to the playbook alone (+137% a year, worst fall 47%): EVIDENCE.md
+# name, on when, what it made in six years when added to the playbook alone (+197% a year, worst fall 54%): EVIDENCE.md
 PLAYS = {
-    "broad_rise": ("Broad rise", "market rising, and 70%+ of the top 30 coins above their 50-day average", "+168% a year, worst fall 54%"),
+    "broad_rise": ("Broad rise", "market rising, and 70%+ of the top 30 coins above their 50-day average", "+237% a year, worst fall 62%"),
     "trapped_crowd": ("Trapped crowd", "market falling but not stretched, and two of three: small traders 2+ to 1 long, fear & greed at 20 or below, Americans paying 0.05%+ less for Bitcoin",
-                      "+165% a year, worst fall 53%: nearly all the money of falling markets"),
+                      "+241% a year, worst fall 59%: nearly all the money of falling markets"),
     "stretched_fall": ("Stretched fall", "market falling, and BTC 25%+ below its 100-day average or BTC funding negative over three days",
-                       "+148% a year, worst fall 44%: so late in a fall, rebounds are violent"),
-    "lean_in": ("Lean in", "the autopilot's fund 20%+ below its own peak", "+161% a year, worst fall 54%"),
-    "rebound": ("Rebound", "Strong vs Weak 14 lost 10%+ in 20 days", "+145% a year, worst fall 43%"),
+                       "+212% a year, worst fall 51%: so late in a fall, rebounds are violent"),
+    "lean_in": ("Lean in", "the autopilot's fund 20%+ below its own peak", "+257% a year, worst fall 62%"),
+    "rebound": ("Rebound", "Strong vs Weak 14 lost 10%+ in 20 days", "+212% a year, worst fall 50%"),
 }
 # Facts the autopilot doesn't use: when is each one true, and what was the autopilot's next day worth then, against its usual
 # day in that market, %, over how many days, and how sure that is. Six years; the full table is in EVIDENCE.md.
-USUAL = {"up": 0.76, "sideways": 0.21, "down": 0.39, "stretched": -0.11}          # the autopilot's average day, %
+USUAL = {"up": 0.93, "sideways": 0.37, "down": 0.51, "stretched": -0.09}          # the autopilot's average day, %
 FACTS = [
-    ("Fewer stablecoins than a week ago", "stable", lambda x: x < 0, {"up": (-0.79, 204, "likely"), "sideways": (0, 240, ""), "down": (0.23, 298, "weak"), "stretched": (0, 48, "")}),
-    ("Stablecoins grew 1%+ in a week", "stable", lambda x: x >= 0.01, {"up": (0.50, 394, "likely"), "sideways": (0.12, 125, "weak"), "down": (0, 109, ""), "stretched": (-0.12, 41, "weak")}),
-    ("Americans pay 0.05%+ more for Bitcoin", "us_price", lambda x: x >= 0.0005, {"up": (0.52, 235, "likely"), "sideways": (0, 84, ""), "down": (0, 47, ""), "stretched": (-0.14, 26, "weak")}),
-    ("Americans pay 0.05%+ less for Bitcoin", "us_price", lambda x: x <= -0.0005, {"up": (0.90, 70, "weak"), "sideways": (0.12, 122, "weak"), "stretched": (0, 56, "")}),
-    ("US Bitcoin funds took in 500M+ dollars in 5 days", "funds", lambda x: x >= 500, {"up": (0, 300, ""), "sideways": (0.18, 78, "weak"), "down": (-0.84, 40, "weak")}),
-    ("US Bitcoin funds lost 500M+ dollars in 5 days", "funds", lambda x: x <= -500, {"up": (0, 35, ""), "sideways": (0.35, 44, "weak"), "down": (0.50, 151, "weak")}),
-    ("Small traders 2+ to 1 long", "retail", lambda x: x >= 2, {"up": (-0.87, 31, "weak"), "sideways": (0, 93, ""), "stretched": (0, 27, "")}),
-    ("More small traders short than long", "retail", lambda x: x < 1, {"up": (0.19, 345, "weak"), "sideways": (0, 57, "")}),
-    ("Fear & greed at 20 or below", "fear", lambda x: x <= 20, {"sideways": (-0.50, 34, "weak"), "stretched": (-0.12, 92, "weak")}),
-    ("Fear & greed at 75 or above", "fear", lambda x: x >= 75, {"up": (0, 253, "")}),
-    ("The average Bitcoin holder is under water", "mvrv", lambda x: x < 1, {"sideways": (0, 48, ""), "down": (-0.60, 95, "weak"), "stretched": (0, 46, "")}),
+    ("Fewer stablecoins than a week ago", "stable", lambda x: x < 0, {"up": (-0.97, 204, "likely"), "sideways": (0, 240, ""), "down": (0.32, 298, "weak"), "stretched": (0, 48, "")}),
+    ("Stablecoins grew 1%+ in a week", "stable", lambda x: x >= 0.01, {"up": (0.61, 394, "likely"), "sideways": (0, 125, ""), "down": (0, 109, ""), "stretched": (-0.18, 41, "weak")}),
+    ("Americans pay 0.05%+ more for Bitcoin", "us_price", lambda x: x >= 0.0005, {"up": (0.56, 235, "weak"), "sideways": (0, 84, ""), "down": (0, 47, ""), "stretched": (-0.20, 26, "weak")}),
+    ("Americans pay 0.05%+ less for Bitcoin", "us_price", lambda x: x <= -0.0005, {"up": (0.93, 70, "weak"), "sideways": (0, 122, ""), "stretched": (0, 56, "")}),
+    ("US Bitcoin funds took in 500M+ dollars in 5 days", "funds", lambda x: x >= 500, {"up": (0, 300, ""), "sideways": (0.35, 78, "weak"), "down": (-0.96, 40, "weak")}),
+    ("US Bitcoin funds lost 500M+ dollars in 5 days", "funds", lambda x: x <= -500, {"up": (0, 35, ""), "sideways": (0.38, 44, "weak"), "down": (0.59, 151, "weak")}),
+    ("Small traders 2+ to 1 long", "retail", lambda x: x >= 2, {"up": (0, 31, ""), "sideways": (0, 93, ""), "stretched": (0.20, 27, "weak")}),
+    ("More small traders short than long", "retail", lambda x: x < 1, {"up": (0, 345, ""), "sideways": (0, 57, "")}),
+    ("Fear & greed at 20 or below", "fear", lambda x: x <= 20, {"sideways": (-0.55, 34, "weak"), "stretched": (-0.10, 92, "weak")}),
+    ("Fear & greed at 75 or above", "fear", lambda x: x >= 75, {"up": (0.32, 253, "weak")}),
+    ("The average Bitcoin holder is under water", "mvrv", lambda x: x < 1, {"sideways": (0, 48, ""), "down": (-0.67, 95, "weak"), "stretched": (-0.14, 46, "weak")}),
 ]
 IN_PLAY = {"Americans pay 0.05%+ less for Bitcoin", "Small traders 2+ to 1 long", "Fear & greed at 20 or below"}      # used by Trapped crowd
 SHOW = {"mvrv": lambda x: f"worth {x:.2f} times its cost", "stable": lambda x: f"{x:+.1%} in a week", "us_price": lambda x: f"{x:+.2%}", "funds": lambda x: f"{x:+,.0f}M dollars", "retail": lambda x: f"{x:.2f} long per short", "fear": lambda x: f"{x:.0f}"}
 # Nine times in ten, each bot's trailing 30-day return was inside this range (%) when the market was in that state: six
 # years, coins as they really ranked each day.
 NORMAL = {"trend": {"up": (-18, 45), "sideways": (-20, 9), "down": (-22, 61)},
-          "chart": {"up": (-11, 27), "sideways": (-13, 9), "down": (-10, 21)},
-          "strong_weak": {"up": (-16, 58), "sideways": (-14, 33), "down": (-11, 31)},
-          "old_relative_value": {"up": (-18, 46), "sideways": (-20, 21), "down": (-10, 40)}}
+          "strong_weak": {"up": (-16, 58), "sideways": (-14, 33), "down": (-11, 31)}}
 
 
 def now_ms():
@@ -91,7 +89,11 @@ def read(path, default=None):
 
 def decisions():
     try:
-        return [json.loads(x) for x in DECISIONS.read_text().strip().splitlines()]
+        out = [json.loads(x) for x in DECISIONS.read_text().strip().splitlines()]
+        for d in out:                                       # the dial of Signal Vote, closed on Dec 22
+            for k in ("dials", "draft_dials"):
+                (d.get(k) or {}).pop("chart", None)
+        return out
     except Exception:
         return []
 
@@ -411,7 +413,7 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
 
     L += ["## 4. Scoreboard", "| book | money | since it began | 24 hours | 7 days | 30 days | from its peak |", "|---|---|---|---|---|---|---|"]
     t0 = next((p["t"] for p in curve if p["eq"].get("fund_auto") is not None), None)
-    for n, lab in (("fund_manager", "**Your fund**"), ("fund_auto", "Autopilot, no AI"), ("fund_equal", "Equal thirds, never touched")):
+    for n, lab in (("fund_manager", "**Your fund**"), ("fund_auto", "Snowball: the autopilot, no AI"), ("fund_equal", "Equal halves, never touched")):
         if n in books:
             L.append(f"| {lab} | {usd(books[n]['equity'])} | {pct(books[n]['equity'] / fund.START - 1)} | {pct(moves(curve, n, 1, now))} | {pct(moves(curve, n, 7, now))} | {pct(moves(curve, n, 30, now))} | {pct(below_peak(curve, n))} |")
     if len(books) == 3 and t0:
@@ -431,9 +433,9 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
         pos = (s.get("positions") or {}).get(b) or {}
         holds = ", ".join(f"{'long' if p['side'] > 0 else 'short'} {label(s, c)}" for c, p in list(pos.items())[:10]) or "nothing"
         L.append(f"| {NAMES[k]} | {usd(st[b]['equity'])} | {pct(moves(curve, b, 7, now))} | {pct(m30)}{flag} | {pct(below_peak(curve, b))} | {lo:+.0f}% to {hi:+.0f}% | {usd(made.get(b, 0.0)) if k in BOT else 'not followed'} | {holds} |")
-    L += ["", "- The fund follows Breakout only on BTC, ETH, SOL, XRP and BNB, at 1.5 times its size. It follows Strong vs Weak 14 (14 days); the old one (7 days) runs alone, for comparison.",
-          "- Strong vs Weak 14 and 7 open no new longs while BTC is under its 100-day average, so in a fall they are pure short bets too.",
-          "- Orders under $10 are skipped, as on the real exchange.", "", "**What they did in the last 24 hours** (entry to exit, India time)", *did, ""]
+    L += ["", "- The fund follows Breakout only on BTC, ETH, SOL, XRP and BNB, at 1.5 times its size. It follows Strong vs Weak 14 in full.",
+          "- Strong vs Weak 14 opens no new longs while BTC is under its 100-day average, so in a fall it is a pure short bet too.",
+          "- Changes under $1 are skipped on paper. The real exchange's smallest order is $10.", "", "**What they did in the last 24 hours** (entry to exit, India time)", *did, ""]
 
     held = (books.get("fund_manager") or {}).get("held") or []
     L += ["## 6. What your fund holds"]
@@ -451,7 +453,7 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
         L += [f"| {label(s, h['coin'])} | {'long' if h['side'] > 0 else 'short'} | {usd(val(h))} | {val(h) / eq:.0%} | {NAMES[h['sleeve']]} |" for h in held]
         turn = {k: sum(val(h) for h in held if h["sleeve"] == k) / 4 for k in BOT}
         L += [f"\nTotal {gr / eq:.2f}x the fund, net {net / eq:+.2f}x: a **{'one-way bet' if oneway else 'two-way book'}**. If every market rises 10%: {net / eq * 10:+.1f}% of the fund; if every market falls 10%: {-net / eq * 10:+.1f}%.",
-              f"If every trend and chart stop is hit: {usd(round(loss, 2))} ({loss / eq:+.1%}). Strong vs Weak 14 has no stops; it halves itself after a 5% day.",
+              f"If every Breakout stop is hit: {usd(round(loss, 2))} ({loss / eq:+.1%}). Strong vs Weak 14 has no stops; it halves itself after a 5% day.",
               f"A quarter turn of `size` moves about {usd(sum(turn.values()))} of these positions: " + ", ".join(f"{NAMES[k]} {usd(v)}" for k, v in turn.items()) + "."]
         have = {(h["sleeve"], h["coin"]) for h in held}
         now_plan = (books["fund_manager"].get("plan") or plan)["sleeves"]
@@ -702,7 +704,7 @@ def journal(rec, now):
     """The entry Naveen reads (docs/journal.html), and the timestamp the watchdog checks."""
     f = JOURNAL / f"{datetime.fromtimestamp(now / 1000, IST):%Y-%m-%d}.md"
     b = rec["books"]
-    money = ", ".join(f"{lab} ${b[n]:,.2f}" for n, lab in (("fund_manager", "the fund"), ("fund_auto", "autopilot alone"), ("fund_equal", "equal thirds")) if b.get(n))
+    money = ", ".join(f"{lab} ${b[n]:,.2f}" for n, lab in (("fund_manager", "the fund"), ("fund_auto", "Snowball"), ("fund_equal", "equal halves")) if b.get(n))
     plays = ", ".join(PLAYS[p][0] for p in rec["active"])
     L = [f"## Fund manager, {ist(now, '%I:%M %p').lstrip('0')} India time",
          f"**Needs Naveen:** {rec['needs_naveen'] or 'nothing'}"]
@@ -748,7 +750,7 @@ def audit(s=None):
         return "The fund has not run yet."
     m, a, q = (e[n][-1] for n in fund.BOOKS)
     L = [f"# Self-audit, {ist(now)}", "",
-         f"- Your fund {usd(m)}, autopilot {usd(a)}, equal thirds {usd(q)}. You against the autopilot: {usd(round(m - a, 2))}; the autopilot against equal thirds: {usd(round(a - q, 2))}.",
+         f"- Your fund {usd(m)}, autopilot {usd(a)}, equal halves {usd(q)}. You against the autopilot: {usd(round(m - a, 2))}; the autopilot against equal halves: {usd(round(a - q, 2))}.",
          f"- Reviews filed: {len(decs)}. Dials away from 1 in {sum(d['dials'] != fund.NEUTRAL for d in decs)}. Judge: " +
          ", ".join(f"{sum(d['verdict'] == x for d in decs)} {x}" for x in ("pass", "revise", "block")) + ".",
          f"- Your average size was {score(decs)['share']:.2f} times the autopilot's. That alone made {score(decs)['size']:+.2f}% against it; judgement made {score(decs)['judgement']:+.2f}%." if decs else "- No review has a result yet.",
@@ -779,7 +781,7 @@ def report(s=None):
     curve, t0 = s["curve"], (s.get("started") or {}).get("rel_value_14")
     if not t0:
         return "The trial has not started: Strong vs Weak 14 has no start time."
-    names = {**{b: NAMES[k] for k, b in WATCH.items()}, "fund_manager": "Sarathi's fund", "fund_auto": "Smart sizing without Sarathi", "fund_equal": "Equal thirds"}
+    names = {**{b: NAMES[k] for k, b in WATCH.items()}, "fund_manager": "Sarathi's fund", "fund_auto": "Snowball", "fund_equal": "Equal halves"}
     L = [f"# The trial so far: {ist(t0, '%b %d')} to {ist(s['updated'], '%b %d')}", "", "| | $500 became | result | worst fall | trades closed |", "|---|---|---|---|---|"]
     for n, name in names.items():
         eq = [p["eq"][n] for p in curve if p["t"] >= t0 and p["eq"].get(n)]

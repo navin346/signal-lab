@@ -59,8 +59,8 @@ def build(top30, held_rv):
     return out
 
 
-BOTS = ["rel_value", "rel_value_14"]
-ACTIVE = BOTS + ["trend_2x", "confluence"]              # Dec 22: four bots. Trend Pro was closed the same day
+BOTS = ["rel_value_14"]
+ACTIVE = BOTS + ["trend_2x"]                            # Dec 22, evening: two bots, followed by the fund's books (Snowball, Sarathi)
 # Dec 5: the lab is trimmed to the four main bots, compared with simply holding BTC, gold and the Nasdaq-100.
 BENCH = {"hold_btc": "BTC", "hold_gold": "xyz:GOLD", "hold_ndx": "xyz:XYZ100"}
 # Nov 14: the chart reader. Of eight chart readings tested alone over six years, four made money in both halves
@@ -69,7 +69,9 @@ BENCH = {"hold_btc": "BTC", "hold_gold": "xyz:GOLD", "hold_ndx": "xyz:XYZ100"}
 CONFLUENCE = dict(need=3, votes=["trend", "fast", "half-day", "daily"], risk_pct=1.0, gross=10.0, max_open=5)
 # Nov 3: retired (positions closed, history kept). Six years: ms_struct -78%; news_regime never traded without the
 # paid AI analyst; the watcher only re-sized the other bots' trades and learning did not help in the backtest.
-RETIRED_V2 = {"trend_pro": "Dec 22: Naveen wants four bots; it made nearly the same trades as Trend 2x (0.92 correlated)",
+RETIRED_V2 = {"confluence": "Dec 22: the weakest of the four over 5, 3 and 2 years, and it moved halfway with each of the others",
+              "rel_value": "Dec 22: the same idea as rel_value_14 (0.77 correlated), which did better over 5, 3 and 2 years",
+              "trend_pro": "Dec 22: Naveen wants four bots; it made nearly the same trades as Trend 2x (0.92 correlated)",
               "ms_struct": "Nov 3: lost 78% over the six-year backtest (every coin negative)",
               "news_regime": "Nov 3: never traded: needs the paid AI news analyst",
               "watcher": "Nov 3: copied the other bots at 1x; its learning added nothing in the backtest",
@@ -133,7 +135,7 @@ def migrate(state, marks_legacy, now):
     """v1 -> v2: retire the naive v1 bots (close their positions, keep their history), add the
     four research bots with fresh $500 accounts, keep the two controls running."""
     if state.get("version") == 2:
-        for s in ("trend_2x", "confluence", "rel_value_14"):   # Oct 30, Nov 14 (chart reader), Dec 22
+        for s in ("trend_2x", "rel_value_14"):                 # Oct 30, Dec 22
             if s not in state["accounts"]:
                 state["accounts"][s] = engine.new_account(C.START_EQUITY)
                 state[f"{s}_started"] = now
@@ -176,7 +178,11 @@ def load_plans():
     """The manager's plans, oldest first. A missing or broken file must never stop the bots: the fund then runs on the
     plain autopilot. A broken entry is left out."""
     try:
-        return sorted(filter(fund.valid_plan, json.loads((MANAGER / "plans.json").read_text())), key=lambda p: p["t"])
+        plans = json.loads((MANAGER / "plans.json").read_text())
+        for p in plans:                                    # the dial of Signal Vote, closed on Dec 22
+            if isinstance(p, dict) and isinstance(p.get("dials"), dict):
+                p["dials"].pop("chart", None)
+        return sorted(filter(fund.valid_plan, plans), key=lambda p: p["t"])
     except Exception:
         return []
 
@@ -198,9 +204,11 @@ def fund_signals(state, top30, day, errors):
 def seed_replay(state, path=Path(__file__).with_name("seed_fund.json")):
     """Once (Dec 22, Naveen's request): give Sarathi's books and Strong vs Weak 14 the month before they were built, replayed on
     the bots' real trades by backtest/replay_fund.py. Everything up to `until` is a replay, everything after it is live."""
-    if "replay" in state or not path.exists():
+    if not path.exists():
         return
     d = json.loads(path.read_text())
+    if (state.get("replay") or {}).get("version", 0) >= d.get("version", 1):
+        return
     if not d["from"] < d["until"] <= state["engine_T"] < d["until"] + 12 * HOUR:
         state["replay_error"] = "seed_fund.json does not end where the bots are now: not used"
         return
@@ -214,7 +222,7 @@ def seed_replay(state, path=Path(__file__).with_name("seed_fund.json")):
             k += 1
         if d["from"] <= p["t"] <= d["until"] + HOUR:
             p["eq"].update(d["curve"][k]["eq"])
-    state["replay"] = {"from": d["from"], "until": d["until"], "accounts": names}
+    state["replay"] = {"from": d["from"], "until": d["until"], "accounts": names, "version": d.get("version", 1)}
     state.pop("replay_error", None)
 
 
@@ -368,8 +376,7 @@ def tick():
             "trades": sum(1 for t in state["trades"] if t["strategy"] == s), "description": f"Retired {why}."}
     ctx = {"news": lambda coin, T: analyst.view(nitems, coin, T)}
     accts = {s: state["accounts"][s] for s in ACTIVE}
-    cf = S.Confluence(universe.DIRECTIONAL, **CONFLUENCE)
-    extra = [S.TrendBig(universe.DIRECTIONAL, **dict(PARAMS["ta_trend"], risk_pct=2.0)), cf]
+    extra = [S.TrendBig(universe.DIRECTIONAL, **dict(PARAMS["ta_trend"], risk_pct=2.0))]
     for b in extra:
         b.prepare(data)
     # ---- the fund (lab/fund.py): three books that follow the bots' trades; the bots never see them
@@ -577,11 +584,11 @@ def write(state):
         "positions": {s: state["accounts"][s]["positions"] for s in ACTIVE + CONTROLS},
         "orders": {s: state["accounts"][s].get("orders", {}) for s in ACTIVE},
         "carry": state.get("carry_view"), "carry_started": state.get("carry_started"),
-        "started": {s: state.get(f"{s}_started") for s in ("trend_2x", "confluence", "rel_value_14")},
+        "started": {s: state.get(f"{s}_started") for s in ("trend_2x", "rel_value_14")},
         "fund": fund_view(state), "replay": state.get("replay"),
         "marks": state.get("marks", {}), "marks_legacy": state.get("marks_legacy", {}),
         "trades": [t for t in state["trades"] if t["strategy"] not in fund.BOOKS][-500:][::-1],
-        "fund_trades": [t for t in state["trades"] if t["strategy"] == "fund_manager"][-200:][::-1], "regimes": state.get("regimes", {}),
+        "fund_trades": [t for t in state["trades"] if t["strategy"] in ("fund_auto", "fund_manager")][-400:][::-1], "regimes": state.get("regimes", {}),
         "news_items": state.get("news_items", [])[:100], "analyst_status": state.get("analyst_status"),
         "errors": state["errors"],
     }

@@ -8,7 +8,6 @@ A *plan* says how much of each analyst to follow and on which side:
 
     {"regime": "down", "size": 1.5,
      "sleeves": {"trend": {"weight": 0.33, "side": "short"},      # side: both | long | short | off
-                 "chart": {"weight": 0.33, "side": "short"},
                  "strong_weak": {"weight": 0.33, "side": "both"}}}
 
 exposure to a bot's trade = that trade's share of the bot's own account x sleeve scale x weight x size.
@@ -19,8 +18,8 @@ it reacts by itself at every daily close. The manager turns *dials* on top of it
 
 Three books run side by side on the same trades, so judgement is measured in dollars:
     fund_manager  the autopilot with the manager's dials  (does the manager's judgement add anything?)
-    fund_auto     the autopilot alone, no AI              (do the tested rules help?)
-    fund_equal    equal thirds, never touched             (does managing help at all?)"""
+    fund_auto     the autopilot alone, no AI: "Snowball"   (do the tested rules help?)
+    fund_equal    equal halves, never touched             (does managing help at all?)"""
 import bisect
 import io
 import json
@@ -34,21 +33,17 @@ MAJORS = ["BTC", "ETH", "SOL", "XRP", "BNB"]
 # sleeve -> which bot it follows, on which coins (None = all of them) and how much bigger than the bot's own size
 SLEEVES = {
     "trend": {"bot": "trend_2x", "coins": MAJORS, "scale": 1.5},        # Trend 2x risks 2% a trade; x1.5 = 3%
-    "chart": {"bot": "confluence", "coins": None, "scale": 1.0},
     "strong_weak": {"bot": "rel_value_14", "coins": None, "scale": 1.0},
 }
 SIDES = {"both": (1, -1), "long": (1,), "short": (-1,), "off": ()}
-THIRD = 1 / 3
-EQUAL = {"regime": None, "by": "equal", "size": 1.4, "sleeves": {k: {"weight": THIRD, "side": "both"} for k in SLEEVES}}
+HALF = 1 / 2                  # Dec 22, evening: Signal Vote was closed (Naveen). Two bots made more than three in every period tested (EVIDENCE.md)
+EQUAL = {"regime": None, "by": "equal", "size": 1.4, "sleeves": {k: {"weight": HALF, "side": "both"} for k in SLEEVES}}
 # The playbook: what to follow in each kind of market. Double size only pays in a rising one; elsewhere it mostly adds
 # drawdown. Trend trades lose money when the market goes sideways.
 PLAYBOOK = {
-    "up": {"size": 2.0, "sleeves": {"trend": {"weight": THIRD, "side": "long"}, "chart": {"weight": THIRD, "side": "long"},
-                                    "strong_weak": {"weight": THIRD, "side": "both"}}},
-    "sideways": {"size": 1.0, "sleeves": {"trend": {"weight": 0.0, "side": "off"}, "chart": {"weight": 0.5, "side": "both"},
-                                          "strong_weak": {"weight": 0.5, "side": "both"}}},
-    "down": {"size": 1.0, "sleeves": {"trend": {"weight": THIRD, "side": "short"}, "chart": {"weight": THIRD, "side": "short"},
-                                      "strong_weak": {"weight": THIRD, "side": "both"}}},
+    "up": {"size": 2.0, "sleeves": {"trend": {"weight": HALF, "side": "long"}, "strong_weak": {"weight": HALF, "side": "both"}}},
+    "sideways": {"size": 1.0, "sleeves": {"trend": {"weight": 0.0, "side": "off"}, "strong_weak": {"weight": 1.0, "side": "both"}}},
+    "down": {"size": 1.0, "sleeves": {"trend": {"weight": HALF, "side": "short"}, "strong_weak": {"weight": HALF, "side": "both"}}},
 }
 # The plays: what multiplies a dial, and when. All are read once a day, at the daily close (5:30 AM India time).
 PLAYS = {
@@ -190,7 +185,7 @@ class Regime:
                 "t": self.t[i]}
 
 
-DIALS = {"size": (0.5, 1.5), "trend": (0.0, 1.5), "chart": (0.0, 1.5), "strong_weak": (0.0, 1.5)}   # x the autopilot
+DIALS = {"size": (0.5, 1.5), "trend": (0.0, 1.5), "strong_weak": (0.0, 1.5)}   # x the autopilot
 NEUTRAL = {k: 1.0 for k in DIALS}
 STALE_H = 50               # a manager's plan older than this is dropped: the fund goes back to the plain autopilot
 BOOKS = ["fund_manager", "fund_auto", "fund_equal"]

@@ -2,6 +2,10 @@
 
 *Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
 relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+*December 22, 10:30 PM:* **three strategies and a monitor.** 1. Strong vs Weak 14 (`rel_value_14`). 2. Breakout (`trend_2x`). 3. **Snowball** (`fund_auto`), the aggressive one: both bots, sized
+by the tested rules. Sarathi (`fund_manager`) watches all three and copies Snowball with his own changes. Signal Vote and Strong vs Weak 7 are closed.
+**January 10:** choose one or both of 1 and 2 for a first real $100 on Hyperliquid (separate private repository). **March 31:** cutoff for Snowball and Sarathi.
+Naveen adds money month by month only once he is comfortable with how it trades; no fixed amount.
 
 This is the role Claude plays when Naveen works with it on signal-lab in chat: strategy, execution and
 monitoring. The Desk, the scheduled daily review, has its own role in `desk/README.md`. Don't mix the two.
@@ -14,7 +18,7 @@ about things that truly need him: his money, his accounts, his keys, his limits.
 He said it directly: "I wanted you to be my mentor and guide, why are you turning into me for advice?"
 
 ## His goal and limits
-- Account: start with $100 real money, then add $100 a month. Dream target: about 1% a day, or $50k in 1–2 years.
+- Account: start with $100 real money, then more month by month once he is comfortable with how it trades (no fixed amount; he corrected this on Dec 22). Dream target: about 1% a day, or $50k in 1–2 years.
   Tell him plainly what is realistic, and still aim as high as the evidence allows.
 - He can stomach a 25–30% fall from a peak. Not a wipe-out.
 - Everything free or cheap. Data from free sources, no paid subscriptions unless they clearly pay for themselves.
