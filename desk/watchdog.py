@@ -1,6 +1,6 @@
-"""Alarm for silent failures, run by every tick. If the Desk has not saved a review for more than 15 hours (it
-should save one about every 12), open a GitHub issue, which GitHub emails to the repository owner, and close it
-once reviews resume. Also flags a stale bot run (no dashboard update for 8 hours) the same way."""
+"""Alarm for silent failures, run by every tick. If the fund manager has not filed a review for more than 27 hours (it
+files one every evening), open a GitHub issue, which GitHub emails to the repository owner, and close it once reviews
+resume. Meanwhile the fund follows the last plan until it is 50 hours old, then flies on the autopilot."""
 import json
 import subprocess
 import time
@@ -8,7 +8,7 @@ from pathlib import Path
 
 D = Path(__file__).resolve().parent
 NOW = time.time() * 1000
-TITLE = "ALERT: the Desk missed its review"
+TITLE = "ALERT: the fund manager missed its review"
 
 
 def gh(*a):
@@ -25,15 +25,15 @@ def main():
     mine = [i for i in issues if i["title"] == TITLE]
     if hours > 27 and not mine:
         gh("repos/{owner}/{repo}/issues", "-f", f"title={TITLE}", "-f",
-           f"body=The Desk's last saved review was {hours:.0f} hours ago (it should be at most about 24). "
-           "Check the 'Desk (signal-lab daily reviews)' session and its two schedules (7:05 AM and 9:05 PM IST). "
-           "This issue closes itself once a review is saved again.")
+           f"body=The fund manager's last filed review was {hours:.0f} hours ago (it should be at most about 24). The fund follows "
+           "the last plan until it is 50 hours old, then flies on the autopilot. Check the 'Desk (signal-lab daily reviews)' session and its 9:05 PM IST "
+           "schedule. This issue closes itself once a review is filed again.")
         print(f"alert opened: last review {hours:.0f}h ago")
     elif hours <= 27:
         for i in mine:
             gh(f"repos/{{owner}}/{{repo}}/issues/{i['number']}", "-X", "PATCH", "-f", "state=closed")
             print("alert closed")
-    print(f"Desk last review {hours:.1f}h ago")
+    print(f"last review {hours:.1f}h ago")
 
 
 if __name__ == "__main__":

@@ -44,15 +44,16 @@ He said it directly: "I wanted you to be my mentor and guide, why are you turnin
 
 ## Where things stand (update this when it changes)
 - Full history, results, failures and next steps: `HANDOVER.md` (Dec 21, 2026).
-- Bots: trend_pro, trend_2x, rel_value, confluence, compared against holding BTC, gold and Nasdaq.
+- Bots: trend_2x, confluence, rel_value_14 (new relative value, since Dec 22), rel_value (old); Trend Pro was closed on Dec 22. Sarathi (`manager/`) watches all four, compared against holding BTC, gold and Nasdaq.
   Dashboard: https://navin346.github.io/signal-lab/
-- The Desk: reviews once a day at 9:05 PM IST (8:05 PM IST from the second Sunday of March). It runs its own
-  paper book and doesn't touch the bots. Journal: https://navin346.github.io/signal-lab/journal.html
+- The fund (Dec 22): one paper account that follows three of the bots, steered every evening at 9:05 PM IST by a manager
+  agent and checked by a judge agent (`manager/README.md`). It never touches the bots. Page:
+  https://navin346.github.io/signal-lab/fund.html. Evidence and habits to avoid: `manager/EVIDENCE.md`.
   The watchdog emails him if a review is missed for more than 27 hours.
+- The manager's ideas are tested on Sundays with `backtest/fund_bt.py`. An ADOPT verdict is a proposal: Naveen decides.
 - January 10 go-live decision:
-  1. Pick one bot, Trend 2x or Trend Pro.
+  1. Pick what goes live. Proposed on Dec 22, waiting for Naveen: the fund's autopilot instead of one trend bot (HANDOVER.md, section 8).
   2. Check that live paper trades matched the rule and that results sit inside the backtest range.
   3. Start with $100 real money on Hyperliquid, compared against holding spot.
-  4. Keep the Desk only if its own book has beaten doing nothing.
 - Before real money: the Hyperliquid bot needs an always-on runner (GitHub's schedule is unreliable), a code
   review, and a tiny live test proving its trades match the lab rule.

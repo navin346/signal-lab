@@ -10,7 +10,7 @@
 
 Data: Hyperliquid (prices, candles, funding, open interest), Gate.io (liquidations, taker buy/sell,
 long/short ratios), OKX (taker volume), alternative.me (fear & greed), the lab's summary.json (bots).
-ETF flows, liquidation heatmaps and news come from web search during the review, not from here."""
+Liquidation heatmaps and news come from web search during the review, not from here."""
 import csv
 import json
 import sys
@@ -67,18 +67,17 @@ def price_now():
 
 
 def etf_flows():
-    """Daily US spot Bitcoin ETF net flows per fund ($M), from bitbo.io's table (sourced from issuer filings).
-    Returns [(date, {fund: flow}, total)], newest first. A 0.0 can mean 'not reported yet' for the latest days."""
-    import html as H
-    import re
-    s = requests.get("https://bitbo.io/treasuries/etf-flows/", timeout=30,
-                     headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0"}).text
-    rows = [[H.unescape(re.sub("<[^>]+>", "", c)).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S)]
-            for r in re.findall(r"<tr[^>]*>(.*?)</tr>", s, re.S)]
-    head = next(r for r in rows if r and r[0] == "Date")
-    num = lambda x: float(x.replace(",", "")) if x not in ("", "-") else 0.0
-    return [(r[0], dict(zip(head[1:-1], map(num, r[1:-1]))), num(r[-1])) for r in rows
-            if r and r[0][:3] in ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")]
+    """Daily net flow of all US spot Bitcoin funds together, $M: [(day, flow)], newest first. DefiLlama, and CoinMarketCap
+    if it is down. Both match the published weekly totals (Dec 22). The older source, bitbo.io, shows 0.0 for funds that have
+    not reported, and had whole weeks with the wrong sign."""
+    try:
+        j = requests.get("https://etfs.llama.fi/flows", timeout=30, headers=UA).json()
+        rows = [(x["day"][:10], x["total_flow_usd"] / 1e6) for x in j if x["gecko_id"] == "bitcoin"]
+    except Exception:
+        j = requests.get("https://api.coinmarketcap.com/data-api/v3/etf/overview/netflow/chart?category=btc&range=30d", timeout=30,
+                         headers=UA).json()["data"]["points"]
+        rows = [(utc(int(x["timestamp"]))[:10], x["btcValue"] / 1e6) for x in j if x["btcValue"]]
+    return sorted(rows, reverse=True)
 
 
 def beta_to_btc(c, days=30):
@@ -170,7 +169,7 @@ def score_calls(rows):
 def bots_net(summary, coin):
     """Sum of the bots' directions in this market (+1 per long, -1 per short), over the bots that matter."""
     net = 0
-    for b in ("trend_pro", "trend_2x", "rel_value", "confluence"):
+    for b in ("trend_2x", "rel_value", "rel_value_14", "confluence"):
         p = (summary.get("positions", {}).get(b) or {}).get(coin)
         if p:
             net += 1 if p["side"] > 0 else -1
@@ -200,14 +199,17 @@ def brief():
         try:
             d1 = market.candles(c, 220, "1d", pause=0.2)
             h4 = market.candles(c, 120, "4h", pause=0.2)
+            h1 = market.candles(c, 170, "1h", pause=0.2)
             cl = [b["c"] for b in d1]
             p = px.get(a, cl[-1])
+            ago = lambda h: next((b["c"] for b in reversed(h1) if b["t"] + HOUR <= now_ms() - h * HOUR), None)   # price h hours ago
+            chg = lambda h: f"{(p / ago(h) - 1) * 100:+.1f}%" if ago(h) else "n/a"
             hi, lo = max(b["h"] for b in d1[-30:]), min(b["l"] for b in d1[-30:])
             pos = (p - lo) / (hi - lo) * 100 if hi > lo else 50
             de = " ".join(("above" if p > ema(cl, n) else "below") if len(cl) >= n else "n/a" for n in (20, 50, 200))
             he = " ".join("above" if p > ema([b["c"] for b in h4], n) else "below" for n in (20, 50))
             f = ctx[c]["funding"] * 24 * 365 * 100
-            out.append(f"| {a} | {p:,.6g} | {(p / cl[-2] - 1) * 100:+.1f}% | {(p / cl[-8] - 1) * 100:+.1f}% | {pos:.0f}% of range "
+            out.append(f"| {a} | {p:,.6g} | {chg(24)} | {chg(168)} | {pos:.0f}% of range "
                        f"({lo:,.6g}-{hi:,.6g}) | {de} | {he} | {atr(d1) / p * 100:.1f}% | {f:+.0f}% | {ctx[c]['oi'] / 1e6:,.0f} |")
         except Exception as e:
             out.append(f"| {a} | error: {str(e)[:80]} |")
@@ -230,14 +232,11 @@ def brief():
     except Exception as e:
         out.append(f"\nOKX taker volume unavailable ({str(e)[:60]})")
     try:
-        fl = etf_flows()
-        last = fl[:6]
-        mtd = sum(t for _, _, t in fl)
-        out.append("\n## US spot Bitcoin ETF net flows ($M, per-fund issuer data via bitbo.io; newest day may be incomplete)")
-        out.append("| day | total | IBIT | FBTC | GBTC |\n|---|---|---|---|---|")
-        for d, f, t in last:
-            out.append(f"| {d} | {t:+,.1f} | {f.get('IBIT', 0):+,.1f} | {f.get('FBTC', 0):+,.1f} | {f.get('GBTC', 0):+,.1f} |")
-        out.append(f"Month to date: {mtd:+,.0f}M over {len(fl)} trading days. Latest day in the table: {fl[0][0]}.")
+        fl = etf_flows()[:21]
+        out.append("\n## Money into (+) or out of (-) the US spot Bitcoin funds, $M (DefiLlama; the newest day may still be incomplete)")
+        out.append("| " + " | ".join(datetime.strptime(d, "%Y-%m-%d").strftime("%b %d") for d, _ in fl[:8]) + " |\n" + "|---" * len(fl[:8]) + "|")
+        out.append("| " + " | ".join(f"{t:+,.1f}" for _, t in fl[:8]) + " |")
+        out.append("Last 5 full days together " + f"{sum(t for _, t in fl[1:6]):+,.1f}, last 10 {sum(t for _, t in fl[1:11]):+,.1f}, last 20 {sum(t for _, t in fl[1:21]):+,.1f}.")
     except Exception as e:
         out.append(f"\nETF flows unavailable ({str(e)[:80]}): say so in the journal rather than quoting news figures.")
     upd = s.get("updated")
@@ -245,14 +244,14 @@ def brief():
         age = (now_ms() - upd) / HOUR
         out.append(f"\nBots last ran {age:.1f} hours ago" + (" -- STALE: flag this in the journal" if age > 8 else ""))
     out.append("\n## Bots (paper)\n| bot | money | open positions |\n|---|---|---|")
-    for b in ("trend_pro", "trend_2x", "rel_value", "confluence"):
+    for b in ("trend_2x", "rel_value", "rel_value_14", "confluence"):
         st = s.get("stats", {}).get(b)
         if not st:
             continue
         pos = s.get("positions", {}).get(b) or {}
         desc = ", ".join(f"{'L' if p['side'] > 0 else 'S'} {c}" for c, p in list(pos.items())[:10]) or "none"
         out.append(f"| {b} | ${st['equity']:.0f} ({st['return_pct']:+.1f}%) | {desc} |")
-    held = sorted({c for b in ("trend_pro", "trend_2x", "rel_value", "confluence")
+    held = sorted({c for b in ("trend_2x", "rel_value", "rel_value_14", "confluence")
                    for c in (s.get("positions", {}).get(b) or {}) if ":" not in c and c != "BTC"})[:12]
     rows_b = []
     for c in held:

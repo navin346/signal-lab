@@ -1,0 +1,1 @@
+- (Start) No lessons of my own yet. EVIDENCE.md is all I have; my first 20 reviews are mostly luck, good or bad.

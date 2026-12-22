@@ -63,7 +63,7 @@ def spot_premiums():
     okx = float(get("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT")["data"][0]["last"])
     krw = float(get("https://api.upbit.com/v1/ticker?markets=KRW-BTC")[0]["trade_price"])
     usdkrw = yahoo("KRW%3DX", "5d")[-1]
-    return (f"Coinbase premium {(cb / okx - 1) * 1e4:+.0f} bps (US spot buyers {'paying up' if cb > okx * 1.0005 else 'selling' if cb < okx * 0.9995 else 'neutral'}); "
+    return (f"Americans pay {(cb / okx - 1) * 100:+.2f}% for Bitcoin against the rest of the world ({'US buyers paying up' if cb > okx * 1.0005 else 'US spot selling' if cb < okx * 0.9995 else 'neutral'}); "
             f"Korea premium {(krw / usdkrw / okx - 1) * 100:+.1f}% (retail {'hot' if krw / usdkrw > okx * 1.02 else 'cold' if krw / usdkrw < okx * 0.995 else 'normal'})")
 
 
@@ -118,21 +118,11 @@ def macro():
             f"({tnx[-1] - tnx[-6]:+.2f} in a week); BTC-Nasdaq 30-day correlation {corr(rets(b), rets(n)):.2f}")
 
 
-def breadth():
+def rotation():
     g = get("https://api.coingecko.com/api/v3/global")["data"]
     eb = [e / b for e, b in zip(closes("ETH", 31), closes("BTC", 31))]
-    ctx = market.contexts()
-    top = sorted((c for c in ctx if ":" not in c), key=lambda c: -ctx[c]["vol"])[:30]
-    above = 0
-    for c in top:
-        x = closes(c, 60)
-        k, e = 2 / 51, x[0]
-        for v in x:
-            e += k * (v - e)
-        above += x[-1] > e
     return (f"BTC dominance {g['market_cap_percentage']['btc']:.1f}%; ETH/BTC {eb[-1]:.4f} ({(eb[-1] / eb[0] - 1) * 100:+.1f}% in 30 days: "
-            f"{'alts gaining' if eb[-1] > eb[0] else 'BTC leading'}); {above} of the 30 most-traded Hyperliquid coins above their 50-day average "
-            f"({'broad strength' if above >= 20 else 'broad weakness' if above <= 8 else 'mixed'})")
+            f"{'alts gaining' if eb[-1] > eb[0] else 'BTC leading'})")
 
 
 def book_depth():
@@ -146,7 +136,7 @@ def book_depth():
 
 def oi_quadrant():
     import json as _j
-    x = get("https://api.gateio.ws/api/v4/futures/usdt/contract_stats", params={"contract": "BTC_USDT", "interval": "4h", "limit": 7})
+    x = get("https://api.gateio.ws/api/v4/futures/usdt/contract_stats", params={"contract": "BTC_USDT", "interval": "1h", "limit": 25})
     dp = x[-1]["mark_price"] / x[0]["mark_price"] - 1
     doi = x[-1]["open_interest_usd"] / x[0]["open_interest_usd"] - 1
     q = ("price up, OI up: new longs (trend fuel, crowding risk)" if dp > 0 and doi > 0 else
@@ -154,7 +144,7 @@ def oi_quadrant():
          "price down, OI up: new shorts (squeeze fuel if it turns)" if doi > 0 else
          "price down, OI down: longs liquidating / capitulation")
     ls = get("https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio", params={"ccy": "BTC", "period": "1H"})["data"]
-    return (f"24h: price {dp * 100:+.1f}%, open interest {doi * 100:+.1f}% -> {q}; OKX accounts long/short {float(ls[0][1]):.2f} "
+    return (f"24 hours: {q}; OKX accounts long/short {float(ls[0][1]):.2f} "
             f"({'retail crowded long' if float(ls[0][1]) > 2 else 'retail crowded short' if float(ls[0][1]) < 0.8 else 'normal'})")
 
 
@@ -162,7 +152,7 @@ def panel():
     out = ["\n## Quant panel"]
     for title, fn in (("Positioning", oi_quadrant), ("Options and volatility", options), ("Spot demand", spot_premiums),
                       ("Stablecoin liquidity", stablecoins), ("On-chain", onchain), ("Macro", macro),
-                      ("Breadth and rotation", breadth), ("Order book", book_depth)):
+                      ("Rotation", rotation), ("Order book", book_depth)):
         block(title, fn, out)
     return "\n".join(out)
 

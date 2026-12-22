@@ -1,12 +1,17 @@
 # Handover: signal-lab
 
-Written Dec 21, 2026. Live numbers are from the 9:08 PM IST bot run that day. Everything here is **paper money**; no
+Written Dec 21, 2026, corrected and extended Dec 22 (marked *Dec 22*). Live numbers are from the 9:08 PM IST bot run on Dec 21. Everything here is **paper money**; no
 real order has ever been placed.
 
 **In short:** four paper bots are running and all are in profit. On **January 10** one trend bot (Trend 2x or Trend
 Pro) may go live with $100 on Hyperliquid. The real-money bot that needs is **not started**, and it is the main thing
 standing between here and going live.
 
+*Dec 22:* a **fund with an AI manager** now sits on top of the bots (`manager/`, `lab/fund.py`). It follows three of them in one paper account and
+changes how much rides on each as the market changes. In six years of tests on unbiased coin lists its autopilot made +280% a year with a worst fall of 57%.
+Neither trend bot alone comes close, so read section 8 before picking one of them for real money.
+
+- The fund: https://navin346.github.io/signal-lab/fund.html
 - Dashboard: https://navin346.github.io/signal-lab/
 - Desk Journal: https://navin346.github.io/signal-lab/journal.html
 - Every trade: https://navin346.github.io/signal-lab/data/trades.csv
@@ -23,19 +28,29 @@ Read next: `MENTOR.md` (how to work with Naveen), `desk/STRATEGIES.md` (bot rule
   year, with falls that can pass 30%. Naveen has been told this and still wants to aim high.
 
 ## 2. Strategy: the four live bots
+*Dec 22, Naveen's decision:* Trend Pro is closed, the new relative value (`rel_value_14`) takes its place, and Sarathi watches all four until
+January 10, 2027. The rules of the other three are unchanged.
 Each started with a virtual $500. Fees, slippage and Hyperliquid funding are charged.
 
 | Bot | Bet | Rules in one line |
 |---|---|---|
 | **Trend 2x** (`trend_2x`) | Big moves continue | On 4-hour closes, buy a break above the ~33-day high, short a break below the low; ADX 20+; stop 2 ATR away, trailing; 2% risk a trade; 12 coins + gold, oil, Nasdaq |
-| **Trend Pro** (`trend_pro`) | Same rule, bigger markets | 3% risk; BTC, ETH, SOL, gold, Nasdaq + the 2 large caps with the best 90-day change; 5x cap; stops opening trades for good at -50% from peak |
+| **New relative value** (`rel_value_14`, since Dec 22) | Same as relative value, slower | Ranks the coins over 14 days instead of 7; everything else is identical. The fund follows this one |
+| ~~Trend Pro~~ (`trend_pro`, closed Dec 22) | Same rule, bigger markets | 3% risk; BTC, ETH, SOL, gold, Nasdaq + the 2 large caps with the best 90-day change; 5x cap; stops opening trades for good at -50% from peak |
 | **Relative value** (`rel_value`) | Strong coins keep beating weak ones | Daily, top 30 coins: long the 5 strongest over 7 days, short the 5 weakest; 2x gross; new longs only while BTC is above its 100-day average |
 | **Chart reader** (`confluence`) | Trend readings that agree | Four EMA readings (4H, 12H, daily); trade when 3 of 4 agree; 1% risk; up to 5 markets |
 
 They are compared with simply holding BTC, gold and the Nasdaq-100.
 
-**The Desk** is a separate experiment: Claude reviews the market once a day at 9:05 PM IST, writes a journal entry,
-and can trade its own $500 paper book. It does not touch the bots.
+*Dec 22, two things the table hides:*
+- **Right now the four are one bet: short crypto.** Since Nov 15, Trend 2x and Trend Pro move together (0.92), so do relative value and the chart
+  reader (0.87), and all four move against BTC (-0.5 to -0.9). All closed profit came from shorts; longs lost $145.
+- **Relative value isn't neutral at the moment.** With BTC below its 100-day average it takes no new longs, so its book is five shorts. Over six
+  years its shorts alone lost money; the longs made it.
+
+**The fund manager** (*Dec 22*, replaces the Desk): every evening at 9:05 PM IST, Claude Opus 5.6 sets the fund's dials, a separate Opus 5.6 judge attacks the
+draft, the manager answers, and code checks and files the result. It never touches the bots. Three paper books on the same trades measure it: the
+manager's fund, the autopilot alone, and equal thirds. Start at `manager/README.md`; the evidence is in `manager/EVIDENCE.md`.
 
 ## 3. Rules
 **Money and safety**
@@ -61,18 +76,21 @@ and can trade its own $500 paper book. It does not touch the bots.
 | Bot run + settings | `lab/main.py`, `.github/workflows/tick.yml` | Working. Scheduled hourly, but GitHub often runs it hours late; missed hours are replayed |
 | Bot data (state, trades, results) | `gh-pages` branch, `data/` | Working; daily backups kept |
 | Dashboard and Desk Journal | `docs/index.html`, `docs/journal.html` | Working |
-| The Desk: tools, data panel, playbook | `desk/desk.py`, `desk/quant.py`, `desk/README.md` | Has saved a review every day, Dec 16-21 |
-| Missed-review alert | `desk/watchdog.py` | Opens a GitHub issue (GitHub emails the owner) after 27 hours without a review |
-| Tests | `tests/` | 32 passed on Dec 21 |
+| *Dec 22:* the fund: three paper books on the bots' trades | `lab/fund.py`, `docs/fund.html` | Tested; bots unchanged to the cent |
+| *Dec 22:* fund manager and judge | `manager/`, `.claude/agents/` | Rehearsed twice on live data; the agents' own criticism and an independent code review are built in |
+| *Dec 22:* six-year test on unbiased coin lists, and the missing data fetcher | `backtest/fund_bt.py`, `backtest/fetch_bn.py` | Reproduces the older results |
+| The Desk (ended Dec 21): its market data tools live on | `desk/desk.py`, `desk/quant.py` | Used by the manager's nightly packet |
+| Missed-review alert (now for the manager) | `desk/watchdog.py` | Opens a GitHub issue (GitHub emails the owner) after 27 hours without a review |
+| Tests | `tests/` | 32 passed on Dec 21; 21 more for the fund and the manager on Dec 22 |
 | Session roles | `CLAUDE.md`, `MENTOR.md` | Desk sessions and chat sessions get different roles |
 | **Real-money Hyperliquid bot** | separate private repo | **Not started** |
 
-**How the Desk runs:** the scheduled task "Desk evening decision" posts into a persistent session named "Desk
-(signal-lab daily reviews)". Its message can only be edited from that session, but it tells the Desk to follow
-`desk/README.md`, so change behaviour there.
+**How the evening review runs:** the scheduled task "Desk evening decision" posts into a persistent session named "Desk
+(signal-lab daily reviews)". Its message can only be edited from that session, but it says to follow `desk/README.md`,
+which now sends it to `manager/README.md`. Change behaviour there.
 
 **Free data that works:** Hyperliquid, Gate.io, OKX, Deribit, Coinbase, Upbit, Yahoo, DefiLlama, Coin Metrics (MVRV
-only), CoinGecko, alternative.me, bitbo.io (ETF flows, arrives days late and gets revised).
+only), CoinGecko, alternative.me, DefiLlama and CoinMarketCap (US fund flows; *Dec 22:* bitbo.io, used before, left funds out and had whole weeks with the wrong sign).
 **Doesn't work:** Farside and SoSoValue (blocked), Binance and Bybit APIs (block US servers), CoinGlass (paid key),
 Coin Metrics exchange flows (bad values).
 
@@ -103,6 +121,16 @@ How to read this:
   Dec 16 "down" calls, made near the lows.
 
 ### Backtests
+*Dec 22: read these with care.* They used today's coin lists, and the two trend bots were only tested from 2023 or 2024. The full six years look worse:
+
+| Bot | Said below | Over six years |
+|---|---|---|
+| Trend 2x, as live | worst drop -38% (since Jul 2024) | **-77%** (Nov 2020 on, same 15 markets) |
+| Trend Pro, as live | +474%, -38% (Apr 2023 on) | **falls 50% and its own off switch stops it for good on May 13, 2023** |
+| Gold under the trend rule | in both trend bots | **loses 8% a year** and deepens the worst fall |
+| Trend rule on the day's five biggest coins, no gold | not tested | +50% a year, -62% |
+| **The fund's autopilot (three bots together)** | not tested | **+280% a year, -57%** (at half size +104%, -36%), with the new relative value |
+
 | Test | Period | Result | Worst drop |
 |---|---|---|---|
 | Trend Pro, as live (3% risk) | Apr 2023 - Oct 2026 | +474% | -38% |
@@ -153,6 +181,11 @@ How to read this:
 | Dec 16 | The Desk doesn't touch the bots, and runs once a day | Every tested way of managing the bots' trades hurt or barely helped; a review costs about $0.64 |
 | Dec 16 | The Desk is judged on January 10 by its own book | Its judgment is unproven |
 | Dec 20 | No paid data, prompt auditor or AI judge for now | Results, tests and alerts matter more; the real-money code does get a code review |
+| Dec 22 | Naveen asked for a manager with an AI judge: reverses Dec 16 (hands off) and Dec 20 (no judge) | The market-based moves do pay in the six-year test. What still loses is reacting to the bots' own recent results, so the manager is barred from it |
+| Dec 22 | The manager steers a fund of its own, not the bots | Keeps the January 10 clock running, and measures the manager in dollars against not having one |
+| Dec 22 | The Desk's evening slot goes to the manager | The Desk never traded; one evening review costs the same as before plus the judge |
+| Dec 22 | The judge runs on Opus 5.6, like the manager, but as a separate agent | Fable 5.2 is stronger but needs usage credits on Naveen's plan |
+| Dec 22 | Tested moves go into the autopilot, judgement goes to the manager | Code never forgets a rule, and the manager's score then shows only what he adds |
 
 ## 8. Next steps
 
@@ -167,10 +200,23 @@ How to read this:
 2. **Test it on Hyperliquid's practice network for about a week,** have the code reviewed, then place one tiny live trade.
    To leave room for that before January 10, the build should start this month. **If it isn't ready, the date moves;
    the testing doesn't get skipped.**
-3. **Leave the bots alone** and keep the Desk running.
+3. **Leave the bots alone** and keep the Desk running (*Dec 22:* its slot now belongs to the fund manager).
 
-### On January 10
-1. **Go-live checks,** for Trend 2x and Trend Pro:
+### Known and not fixed (*Dec 22*; the bots are frozen until January 10)
+- When Bitcoin's price download fails, relative value skips its own brake (no new longs under the 100-day average) and may open longs. Rare, but it
+  should wait instead. `lab/strategies.py`, `long_regime_d`.
+- GitHub often runs the bots 4 hours late (once 18). The prices are still right, because every missed hour is replayed.
+
+### On January 10 (*Dec 22: Sarathi writes `manager/data/decision.md`, Naveen decides; step 1 and 2 below are for all four bots and the fund*)
+- **Don't pick one trend bot. Take the fund's autopilot live instead.** Same bots, three sources of profit instead of one, sized by the market. The
+  steps below then apply to the fund.
+- **"No fall beyond the backtest's -38%" is the wrong yardstick** for the trend bots (see section 5).
+- **Size is the real decision.** Half size: +104% a year, worst fall -36%. Three quarters: +194%, -48%. Full: +280%, -57%. The old 25-30% limit would
+  mean between a third and half of full size. Fund it with at least $200: below that the exchange's $10 minimum order gets in the way.
+- **Profit on January 10 won't tell you anything about the manager.** The tested autopilot was down after 19 days 45% of the time. Check that trades match
+  the rules; judge the manager after about 60 reviews.
+
+1. **Go-live checks,** for whatever is chosen:
    - replay the period and confirm every live trade matches the rule;
    - the result is inside the backtest's normal range for that length of time;
    - no red flags: no fall beyond the backtest's -38%, and the kill switch not tripped.

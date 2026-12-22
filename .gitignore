@@ -2,3 +2,5 @@ docs/data/
 __pycache__/
 *.pyc
 .venv/
+manager/today/
+manager/cache/

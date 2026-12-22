@@ -672,6 +672,29 @@ Booking on exhaustion signs costs money; booking on a confirmed counter-move is 
 positive and sensitive to the threshold. The playbook was changed accordingly. One window, one regime (a crash):
 judgement calls (news, macro) are not in this replay.
 
+### Dec 22: managing the bots as one fund, on unbiased coin lists
+Everything above picks its coins with today's knowledge. Here every day only offers the coins that were really the biggest that day (Coin Metrics
+market caps, dead coins included), Nov 2020 - Dec 2026, in the live engine. Full tables: `manager/EVIDENCE.md`. Repeat: `backtest/fetch_bn.py`, then
+`backtest/fund_bt.py`.
+
+| | a year | worst fall | 2020-23 | 2023-26 |
+|---|---|---|---|---|
+| Trend rule, top 5 coins, 3% risk | +50% | -62% | +14% | +95% |
+| Chart reader | +26% | -39% | +27% | +25% |
+| Relative value | +76% | -46% | +95% | +60% |
+| Equal thirds at size 1.4 | +83% | -51% | +70% | +96% |
+| Playbook: size 2 in a rising market, 1 otherwise; longs only when rising, shorts only when falling, no trend trades sideways | +114% | -50% | +99% | +131% |
+| **Autopilot: the playbook plus five plays (press a broad rise and a trapped crowd, ease off a stretched fall, lean in after losses)** | **+230%** | **-62%** | **+201%** | **+262%** |
+| *With the new relative value (14 days), live since Dec 22:* new relative value alone | +109% | -39% | +140% | +83% |
+| Equal thirds | +99% | -49% | +87% | +111% |
+| Playbook | +137% | -47% | +125% | +150% |
+| **Autopilot, as it runs now** | **+280%** | **-57%** | **+252%** | **+309%** |
+
+- What pays is reacting to the **market**. Reacting to the **bots' recent results** loses: backing last month's best bot +30% a year, switching off
+  recent losers +17% to +27%, against +59% for equal thirds.
+- Trend Pro's +474% (Nov 15) was right for its window: rebuilt, +399% and -43%. From Nov 2020, with gold from the start, it trips its own 50% off
+  switch on May 13, 2023.
+
 ## Known biases (read before trusting any number)
 1. **Universe chosen with today's information.** The directional list and the top-30 are today's biggest coins. That includes some of last year's big winners (ZEC, HYPE). This flatters trend and momentum strategies.
 2. **Spot prices for perps.** The directional backtest uses Binance spot candles; live trades Hyperliquid perps. Funding is real Hyperliquid funding.

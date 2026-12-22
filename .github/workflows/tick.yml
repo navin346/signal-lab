@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
   actions: write           # lets the run keep its own schedule enabled (see "keepalive")
-  issues: write            # the watchdog opens an issue (emailed to the owner) when the Desk misses a review
+  issues: write            # the watchdog opens an issue (emailed to the owner) when the evening review is missed
 
 concurrency:
   group: tick
@@ -30,6 +30,9 @@ jobs:
       - run: pip install -r requirements.txt
       - name: tests
         run: python tests/test_core.py && python tests/test_engine.py
+      - name: tests of the fund and its manager (a failure here is reported but never stops the bots)
+        continue-on-error: true
+        run: python tests/test_fund.py
       - name: restore previous data (state, daily backups) from gh-pages
         run: |
           mkdir -p docs/data
@@ -37,7 +40,7 @@ jobs:
             git archive FETCH_HEAD data 2>/dev/null | tar -x -C docs || true
           fi
           ls -la docs/data docs/data/backups 2>/dev/null || true
-      - name: watchdog (alerts by GitHub issue if the Desk stops saving reviews)
+      - name: watchdog (alerts by GitHub issue if the evening reviews stop)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

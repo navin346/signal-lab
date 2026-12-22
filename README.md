@@ -3,9 +3,20 @@
 **Which trading ideas actually beat a coin flip?** A paper-trading research lab that runs on GitHub Actions
 for free and publishes a live dashboard on GitHub Pages. **Paper only: no exchange keys, no real orders.**
 
-**Live dashboard:** https://navin346.github.io/signal-lab/
+**Live dashboard:** https://navin346.github.io/signal-lab/ · **The fund:** https://navin346.github.io/signal-lab/fund.html
+
+## The fund and its manager (Dec 22)
+The bots are analysts: they find and time the trades. `lab/fund.py` follows three of them (Trend 2x on the five biggest coins,
+the chart reader, relative value) in one paper account. A tested autopilot decides how much rides on each in a rising, sideways
+or falling market. Every evening an AI manager (Claude Opus 5.6) turns dials on top of it, a separate judge (also Opus 5.6)
+attacks the plan, and code checks and files it. Two more books, the autopilot alone and equal thirds, show in dollars whether
+the manager is worth having. Six years, unbiased coin lists: autopilot +280% a year, worst fall -57%.
+Read `manager/README.md` and `manager/EVIDENCE.md`. Re-run the tests with `backtest/fetch_bn.py` and `backtest/fund_bt.py`.
 
 ## The bots (v2)
+Dec 22: four bots run: Trend 2x, chart reader, old relative value (7 days) and new relative value (14 days). Trend Pro is closed. Sarathi, the fund
+manager, watches all four. The trial runs until January 10, 2027.
+
 Dec 5: trimmed to four bots (Trend Pro, Trend 2x, relative value, chart reader), compared with simply holding BTC, gold
 and the Nasdaq-100. Turbo, carry, TA trend, rotation, the coin-flip / always-long controls, the fast lane and the
 on-chain scout are retired; their records stay in the dashboard's Retired table and in `BACKTEST.md`.
@@ -17,11 +28,12 @@ Each starts with a virtual **$500**; fees, slippage and Hyperliquid funding are 
 
 | Bot | How it trades | Markets |
 |---|---|---|
-| **Relative value** | Market-neutral. The top-30 coins by market cap that trade on Hyperliquid; daily long the 5 strongest and short the 5 weakest over 3 days. | top 30 (CoinPaprika, refreshed daily) |
+| **Relative value** | Market-neutral. The top-30 coins by market cap that trade on Hyperliquid; daily long the 5 strongest and short the 5 weakest over 7 days. | top 30 (CoinPaprika, refreshed daily) |
 | **TA trend** | 4H Donchian breakout (about 33 days) with an ADX trend filter, 2 ATR trailing stop, 1% risk. The backtest picked it over 4H EMA crossovers. | same |
 | **Trend 2x (growth, Oct 30)** | The TA trend rules at 2% risk per trade instead of 1%. Six-year backtest (top-5 crypto + gold, 2020-2026): +37% a year, every year positive, worst drop -43%. | same as TA trend |
 | **Rotation (Oct 30)** | Once a day: hold BTC while it is above its 100-day average, else gold while gold is above its own, else cash. No leverage. Six-year backtest: +45% a year, worst drop -47% (holding BTC: +34% a year, -77%). | BTC, gold |
-| **Trend Pro (Nov 15)** | The TA trend rule on BTC, ETH, SOL, gold and the Nasdaq, plus the two large caps with the strongest 90-day rise (re-picked daily); 3% risk a trade, up to 5x leverage in total. Backtest Apr 2023 - Oct 2026: +474%, worst drop -38%. | 7 markets |
+| **New relative value (Dec 22)** | The same rule as relative value, ranking the coins over 14 days instead of 7. Six years, unbiased coin lists: +109% a year, worst fall -39% (7 days: +76%, -46%). | top 30 |
+| **Trend Pro (Nov 15 - Dec 22, closed)** | The TA trend rule on BTC, ETH, SOL, gold and the Nasdaq, plus the two large caps with the strongest 90-day rise (re-picked daily); 3% risk a trade, up to 5x leverage in total. Backtest Apr 2023 - Oct 2026: +474%, worst drop -38%. | 7 markets |
 | **Chart reader (Nov 14)** | Reads each chart four ways (price vs the 100/200 EMA on 4H; 9/21 EMA on 4H and 12H; 20/50 EMA on the daily) and trades, long or short, when at least three agree; up to five markets; each stop costs 1% of the account. Six-year backtest: +38% a year, every year positive, worst drop -56%. | same as TA trend |
 | **On-chain scout (Nov 14, live test)** | Every 15 minutes scans trending and top-volume DEX pools on Solana, Robinhood Chain, Base and BSC (GeckoTerminal), filters out fake and thin pools, logs what each does over the next week and paper-buys the ones already running (`lab/scout.py`). | on-chain tokens |
 | **Fast lane: squeeze fade (Nov 14, live test)** | Always on (`lab/fast.py`, workflow `fast`). When a coin jumps within an hour while open interest falls, sells within seconds of the hour and buys back an hour later at real Hyperliquid bid/ask prices. Backtest: +16 to +18 bps a trade if sold within a minute, nothing after four minutes. Tests whether the edge survives real costs. | Hyperliquid perps with $1M+ daily volume |
@@ -40,7 +52,7 @@ How each was chosen, what lost, and the biases: **[BACKTEST.md](BACKTEST.md)**.
 ## Run locally
 ```bash
 pip install -r requirements.txt
-python tests/test_core.py && python tests/test_engine.py
+python tests/test_core.py && python tests/test_engine.py && python tests/test_fund.py
 python -m backtest.run --data CACHE --bot ta_trend --grid   # cache layout in backtest/run.py
 python -m lab.main --reset         # fresh state, first tick
 cd docs && python -m http.server   # open http://localhost:8000

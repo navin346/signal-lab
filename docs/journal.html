@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Desk Journal</title>
+<title>Journal</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <style>
   :root { --bg:#f6f5f1; --card:#fff; --text:#1d1d1b; --muted:#6b6a65; --line:#e4e2dc; --pos:#13753c; --neg:#b3261e; --accent:#2c5fbd; }
@@ -24,16 +24,15 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Desk Journal</h1>
-    <span class="note"><a href="index.html">Dashboard</a> · <a href="https://github.com/navin346/signal-lab/blob/main/desk/STRATEGIES.md" target="_blank" rel="noopener noreferrer">Strategy cards</a> · <a href="https://github.com/navin346/signal-lab/blob/main/desk/README.md" target="_blank" rel="noopener noreferrer">How the Desk works</a></span>
+    <h1>Journal</h1>
+    <span class="note"><a href="index.html">Dashboard</a> · <a href="https://github.com/navin346/signal-lab/blob/main/desk/STRATEGIES.md" target="_blank" rel="noopener noreferrer">Strategy cards</a> · <a href="fund.html">The fund</a></span>
   </header>
-  <p class="note">Twice a day (7:05 AM and 9:05 PM IST) Claude reviews the market and the bots, makes a call per market and,
-    in paper mode until January 10, records what it would do. Every call is scored 24 and 72 hours later against what the
-    price actually did.</p>
-  <div class="card"><h2>Scorecard</h2><p class="note" id="score">Loading…</p></div>
+  <p class="note">Every evening at 9:05 PM India time the fund manager reviews the market and the bots and sets the fund's plan.
+    Entries up to December 21 are from the Desk, its predecessor; the Desk's calls and paper account are kept at the bottom of the page.</p>
+  <div id="entries"></div>
+  <div class="card"><h2>The Desk (until December 21): scorecard</h2><p class="note" id="score">Loading…</p></div>
   <div class="card"><h2>The Desk's own paper account</h2><p class="note" id="book">Loading…</p><table id="booktab"></table></div>
   <div class="card"><h2>All calls</h2><table id="calls"></table></div>
-  <div id="entries"></div>
 </div>
 <script>
 const RAW = "https://raw.githubusercontent.com/navin346/signal-lab/main/desk/";
