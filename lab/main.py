@@ -195,6 +195,29 @@ def fund_signals(state, top30, day, errors):
     return at
 
 
+def seed_replay(state, path=Path(__file__).with_name("seed_fund.json")):
+    """Once (Dec 22, Naveen's request): give Sarathi's books and Strong vs Weak 14 the month before they were built, replayed on
+    the bots' real trades by backtest/replay_fund.py. Everything up to `until` is a replay, everything after it is live."""
+    if "replay" in state or not path.exists():
+        return
+    d = json.loads(path.read_text())
+    if not d["from"] < d["until"] <= state["engine_T"] < d["until"] + 12 * HOUR:
+        state["replay_error"] = "seed_fund.json does not end where the bots are now: not used"
+        return
+    names, k = list(d["accounts"]), 0
+    state["accounts"].update(d["accounts"])
+    state["trades"] = sorted([t for t in state["trades"] if t["strategy"] not in names] + d["trades"], key=lambda t: t["closed"])
+    for p in state["curve"]:
+        for n in names:
+            p["eq"].pop(n, None)
+        while k + 1 < len(d["curve"]) and d["curve"][k + 1]["t"] <= p["t"]:
+            k += 1
+        if d["from"] <= p["t"] <= d["until"] + HOUR:
+            p["eq"].update(d["curve"][k]["eq"])
+    state["replay"] = {"from": d["from"], "until": d["until"], "accounts": names}
+    state.pop("replay_error", None)
+
+
 def fund_view(state):
     """The three fund books for the dashboard: money, what they hold, today's plan and the manager's latest decisions."""
     try:
@@ -275,6 +298,9 @@ def tick():
     funding = {c: v["funding"] for c, v in ctx.items()}
     marks_legacy = {a: marks[c] for a, c in LEGACY.items() if c in marks}
     migrate(state, marks_legacy, now)
+    seed_replay(state)
+    if state.get("replay_error"):
+        errors["replay"] = state["replay_error"]
 
     # ---- universe for relative value: top 30 by market cap that trade on Hyperliquid (daily)
     day = datetime.fromtimestamp(now / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
@@ -552,7 +578,7 @@ def write(state):
         "orders": {s: state["accounts"][s].get("orders", {}) for s in ACTIVE},
         "carry": state.get("carry_view"), "carry_started": state.get("carry_started"),
         "started": {s: state.get(f"{s}_started") for s in ("trend_2x", "confluence", "rel_value_14")},
-        "fund": fund_view(state),
+        "fund": fund_view(state), "replay": state.get("replay"),
         "marks": state.get("marks", {}), "marks_legacy": state.get("marks_legacy", {}),
         "trades": [t for t in state["trades"] if t["strategy"] not in fund.BOOKS][-500:][::-1],
         "fund_trades": [t for t in state["trades"] if t["strategy"] == "fund_manager"][-200:][::-1], "regimes": state.get("regimes", {}),

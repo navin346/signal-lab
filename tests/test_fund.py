@@ -437,6 +437,30 @@ def test_four_bots_and_the_fund_follows_the_new_relative_value():
     assert set(M.WATCH.values()) == set(main.ACTIVE), "the manager watches every bot"
 
 
+def test_the_replay_is_loaded_once_and_leaves_the_bots_alone(tmp_path=None):
+    import copy
+    import tempfile
+    from lab import engine, main
+    H = engine.HOUR
+    seed = {"from": 10 * H, "until": 20 * H, "accounts": {"fund_auto": engine.new_account(480)}, "curve": [{"t": t * H, "eq": {"fund_auto": 500 - t}} for t in range(10, 21)],
+            "trades": [{"strategy": "fund_auto", "closed": 15 * H, "replayed": True}]}
+    f = Path(tempfile.mkdtemp()) / "seed.json"
+    f.write_text(json.dumps(seed))
+    state = {"engine_T": 21 * H, "accounts": {"trend_2x": engine.new_account(700), "fund_auto": engine.new_account(5000)},
+             "trades": [{"strategy": "trend_2x", "closed": 12 * H}, {"strategy": "fund_auto", "closed": 19 * H}],
+             "curve": [{"t": t * H + 5, "eq": {"trend_2x": 700, "fund_auto": 5000}} for t in (5, 12, 20)]}
+    late = dict(copy.deepcopy(state), engine_T=40 * H)
+    main.seed_replay(state, f)
+    assert state["accounts"]["fund_auto"]["cash"] == 480 and state["accounts"]["trend_2x"]["cash"] == 700
+    assert [(t["strategy"], t["closed"] // H) for t in state["trades"]] == [("trend_2x", 12), ("fund_auto", 15)]
+    assert [p["eq"].get("fund_auto") for p in state["curve"]] == [None, 488, 480] and all(p["eq"]["trend_2x"] == 700 for p in state["curve"])
+    state["accounts"]["fund_auto"]["cash"] = 1
+    main.seed_replay(state, f)
+    assert state["accounts"]["fund_auto"]["cash"] == 1, "only once"
+    main.seed_replay(late, f)
+    assert "replay" not in late and late["replay_error"] and late["accounts"]["fund_auto"]["cash"] == 5000
+
+
 def test_idea_settings_are_parsed_safely():
     keep = copy.deepcopy((fund.PLAYBOOK, fund.PLAYS))
     pb, plays, bots = fund_bt.changed(["up.size=2.5", "down.trend.side=both", "bot.rel_value.lookback_d=14", "play.lean_in=off", "play.broad_rise.breadth=0.6"])

@@ -1,7 +1,7 @@
 """The fund: one account that follows the bots' trades at the sizes the manager sets.
 
 The bots are the analysts: they find and time the trades, and they are never touched. The fund copies their open
-positions into one $5,000 paper account the way a real exchange account would hold them (one net position per coin,
+positions into one $500 paper account the way a real exchange account would hold them (one net position per coin,
 stops filled at the bot's own stop price, the same fees, slippage and funding, a liquidation check every hour).
 
 A *plan* says how much of each analyst to follow and on which side:
@@ -60,10 +60,11 @@ PLAYS = {
     "lean_in": {"fall": 0.20, "size": 1.5},                     # the autopilot's own book is 20%+ below its peak
     "rebound": {"loss": 0.10, "strong_weak": 1.5},              # the followed relative-value bot lost 10%+ in 20 days
 }
-START = 5000.0             # paper money in each book: big enough that a quarter turn of a dial clears the exchange's minimum order
+START = 500.0              # paper money in each book, the same as each bot
 MAX_SIZE = 3.0             # playbook x plays: the autopilot never goes above this. The manager may take up to 1.5 times it
 MAX_GROSS = 12.0           # total position size, x the account
-MIN_ORDER = 10.0           # Hyperliquid's smallest order, $
+MIN_ORDER = 1.0            # $. The exchange's real minimum is $10; at $500 of paper money that would swallow most of the manager's
+#                            quarter turns, so the books trade as a $5,000 account would, shown at a tenth. The bots have no minimum
 
 
 def iso(T):

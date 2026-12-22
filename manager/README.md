@@ -9,12 +9,17 @@ fund yourself. You start the two agents who do, pass their work along, and make 
 **Who does what**
 - Four bots find and time the trades: `trend_2x`, `confluence`, `rel_value_14` (new, 14 days) and `rel_value` (old, 7 days). They are never touched, and
   Sarathi reports on all four every evening.
-- `lab/fund.py` runs three $5,000 paper books on the first three bots' trades: the manager's fund, the autopilot alone, equal thirds. The autopilot
+- `lab/fund.py` runs three $500 paper books on the first three bots' trades: the manager's fund, the autopilot alone, equal thirds. The autopilot
   changes sides and sizes with the market by itself at every daily close (5:30 AM India time).
 - **Sarathi** = the **fund-manager** agent (Claude Opus 5.6, `.claude/agents/fund-manager.md`) turns dials on top of the autopilot once a day.
 - **fund-judge** (Claude Opus 5.6 in a separate agent, `.claude/agents/fund-judge.md`) attacks the draft before it counts. Claude Fable 5.2 is a
   stronger judge but needs usage credits on Naveen's plan (checked Dec 22). If he turns those on, change its `model:` line to `claude-fable-5-2`.
 - Code checks both (`manager/run.py`): real numbers, enough evidence, every point of the judge answered, nothing outside the dials.
+
+**History before December 22, 2026 is a replay.** Naveen asked for the fund to be shown at $500 from November 22. `backtest/replay_fund.py` replayed the
+fixed rules on the bots' real trades (Strong vs Weak 14 on real prices and the lab's own coin lists); `lab/seed_fund.json` put the result into the live
+state once. Those trades are marked `replayed`. Judge Sarathi and the trial only on what came after December 22.
+The two reviews written on December 22 speak of a $5,000 fund: divide their dollars by ten.
 
 ## Every evening
 1. `git pull --rebase origin main`, then `pip install -q -r requirements.txt`.

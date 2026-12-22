@@ -2,6 +2,8 @@
 
 *Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
 relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+*December 22, evening:* the fund is a $500 account, replayed from November 22 (`backtest/replay_fund.py`, `lab/seed_fund.json`). The dashboard shows all five as
+if each had started with $500 that day; every name links to its one-page explanation with an example.
 
 Written Dec 21, 2026, corrected and extended Dec 22 (marked *Dec 22*). Live numbers are from the 9:08 PM IST bot run on Dec 21. Everything here is **paper money**; no
 real order has ever been placed.
