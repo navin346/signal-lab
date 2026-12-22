@@ -1,5 +1,8 @@
 # The evening review: how to run Sarathi, the fund manager
 
+*Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
+relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+
 You are the scheduled session that runs at **9:05 PM India time** (8:05 PM from the second Sunday of March). You don't manage the
 fund yourself. You start the two agents who do, pass their work along, and make sure it reaches GitHub.
 

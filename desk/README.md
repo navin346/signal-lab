@@ -10,7 +10,7 @@ What stays in this folder:
 - `desk.py brief` and `quant.py`: the live market data (Hyperliquid, Gate.io, OKX, Deribit, Coinbase, Upbit, DefiLlama, Coin
   Metrics, Yahoo, CoinGecko, CoinMarketCap). `manager/run.py packet` calls them.
 - `journal/`: one entry a day, now written by `manager/run.py submit`. Read it at
-  https://navin346.github.io/signal-lab/journal.html.
+  https://navin346.github.io/signal-lab/#sarathi.
 - `watchdog.py`: opens a GitHub issue, which emails Naveen, if no review is saved for 27 hours.
 - `STRATEGIES.md`: one card per bot.
 - `data/`: the Desk's old calls and book, kept as a record.

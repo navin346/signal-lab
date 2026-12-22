@@ -1,9 +1,12 @@
 # Signal Lab
 
+*Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
+relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+
 **Which trading ideas actually beat a coin flip?** A paper-trading research lab that runs on GitHub Actions
 for free and publishes a live dashboard on GitHub Pages. **Paper only: no exchange keys, no real orders.**
 
-**Live dashboard:** https://navin346.github.io/signal-lab/ · **The fund:** https://navin346.github.io/signal-lab/fund.html
+**Live dashboard:** https://navin346.github.io/signal-lab/ · **The fund:** https://navin346.github.io/signal-lab/#sarathi
 
 ## The fund and its manager (Dec 22)
 The bots are analysts: they find and time the trades. `lab/fund.py` follows three of them (Trend 2x on the five biggest coins,

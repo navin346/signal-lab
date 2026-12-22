@@ -355,7 +355,7 @@ def test_the_judge_is_checked_and_a_full_review_is_filed():
             plans = json.loads(M.PLANS.read_text())
             assert plans[-1]["dials"]["chart"] == 0.5 and plans[-1]["call"] == "down" and refused("already filed")
             page = next(M.JOURNAL.glob("*.md"))
-            assert "Fund manager" in page.read_text() and "\n\n**Plan:** Chart reader x0.5" in page.read_text() and json.loads(M.DESK_INDEX.read_text())["days"]
+            assert "Fund manager" in page.read_text() and "\n\n**Plan:** Signal Vote x0.5" in page.read_text() and json.loads(M.DESK_INDEX.read_text())["days"]
             assert M.naveens_notes() == []
             page.write_text(page.read_text() + "Press harder when\nit rises.\n")
             assert M.naveens_notes() == [f"- **Naveen wrote on {page.stem}:** Press harder when it rises."]
@@ -390,7 +390,7 @@ def test_the_packet_measures_honestly():
                     {"strategy": "rel_value_14", "side": "short", "asset": "BTC", "pnl": -3, "reason": "rebalance", "closed": 39 * H, "entry": 90.0, "exit": 140.0}]}
     did, odd = M.activity(s, 40 * H, candles=lambda *a, **k: bars([100.0] * 40, wick=0.01))
     assert "closed long BTC, 90 to 100.5" in did[0] and "opened short BTC at 99" in did[0] and "$12.50" in did[0]
-    assert len(odd) == 2 and "past its stop" in odd[0] + odd[1] and "New relative value closed BTC at 140" in odd[0] + odd[1]
+    assert len(odd) == 2 and "past its stop" in odd[0] + odd[1] and "Strong vs Weak 14 closed BTC at 140" in odd[0] + odd[1]
     bs = bars([100 - 0.3 * i for i in range(200)], step=DAY)
     ms = M.market_state(bs)
     nxt = lambda c: fund.Regime(bs + [{"t": 200 * DAY, "o": c, "h": c, "l": c, "c": c, "v": 1}]).at(201 * DAY)

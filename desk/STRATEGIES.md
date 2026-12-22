@@ -1,5 +1,8 @@
 # Strategy cards
 
+*Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
+relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+
 One page per live paper bot: what it bets on, why it should work, its rules, its evidence, how it fails, and when we
 shut it down. Code: https://github.com/navin346/signal-lab (`lab/`). Research log: `BACKTEST.md`. Every trade:
 https://navin346.github.io/signal-lab/data/trades.csv.

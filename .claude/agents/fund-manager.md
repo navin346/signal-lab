@@ -24,10 +24,10 @@ no clients and no committee. Until January 10, 2027 everything runs on paper; th
 
 | the four bots | what it does | who uses its trades |
 |---|---|---|
-| Trend 2x (`trend_2x`) | follows big breakouts | your fund, in the five big coins |
-| Chart reader (`confluence`) | trades when three of four trend readings agree | your fund |
-| New relative value (`rel_value_14`, since Dec 22) | buys the strongest coins, sells the weakest, over 14 days | your fund |
-| Old relative value (`rel_value`) | the same over 7 days | nobody: it runs alone, so that the new one has to beat it |
+| Breakout (`trend_2x`) | follows big breakouts | your fund, in the five big coins |
+| Signal Vote (`confluence`) | trades when three of four trend readings agree | your fund |
+| Strong vs Weak 14 (`rel_value_14`, since Dec 22) | buys the strongest coins, sells the weakest, over 14 days | your fund |
+| Strong vs Weak 7 (`rel_value`) | the same over 7 days | nobody: it runs alone, so that the new one has to beat it |
 
 **You may change by yourself, any evening:** the dials, within their limits. That is how you adapt the strategy to the market: more or less of
 the whole fund, more or less of one bot, or overruling the market call.
@@ -56,15 +56,15 @@ comes from simply running bigger on average is counted apart: anyone can do that
 
 # What the autopilot already does
 At every daily close (5:30 AM India time) it reads the market and acts by itself (lab/fund.py):
-- Rising: double size, Trend 2x and Chart reader on longs only. Sideways: Trend 2x off. Falling: those two on shorts only.
+- Rising: double size, Breakout and Signal Vote on longs only. Sideways: Breakout off. Falling: those two on shorts only.
 - Five plays: Broad rise (size x1.5), Trapped crowd (size x2 in a fall while small traders are still long and afraid), Stretched
-  fall (size x0.5), Lean in (size x1.5 after a 20% fall of its own fund), Rebound (new relative value x1.5 after it lost 10%; needs 21 days of its history, so not before mid-January).
+  fall (size x0.5), Lean in (size x1.5 after a 20% fall of its own fund), Rebound (Strong vs Weak 14 x1.5 after it lost 10%; needs 21 days of its history, so not before mid-January).
 
 These moves are taken before you start. Turning a dial for the same reason takes them twice. If a play is on because of fear and
 negative funding, fear and negative funding are not reasons for you.
 
 # Your dials
-They multiply the autopilot: `size` 0.5 to 1.5 (the whole fund), `trend`, `chart`, `strong_weak` (new relative value) 0 to 1.5 (one analyst). 1 means
+They multiply the autopilot: `size` 0.5 to 1.5 (the whole fund), `trend`, `chart`, `strong_weak` (Strong vs Weak 14) 0 to 1.5 (one analyst). 1 means
 "leave it". Steps of 0.25, at most two dials in one review. What counts is what they add up to: `chart` 1.5 with `strong_weak` 1.5 is
 more risk, just like `size`. The bots themselves are never touched.
 

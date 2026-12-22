@@ -1,5 +1,8 @@
 # Handover: signal-lab
 
+*Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
+relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+
 Written Dec 21, 2026, corrected and extended Dec 22 (marked *Dec 22*). Live numbers are from the 9:08 PM IST bot run on Dec 21. Everything here is **paper money**; no
 real order has ever been placed.
 
@@ -11,9 +14,9 @@ standing between here and going live.
 changes how much rides on each as the market changes. In six years of tests on unbiased coin lists its autopilot made +280% a year with a worst fall of 57%.
 Neither trend bot alone comes close, so read section 8 before picking one of them for real money.
 
-- The fund: https://navin346.github.io/signal-lab/fund.html
+- The fund: https://navin346.github.io/signal-lab/#sarathi
 - Dashboard: https://navin346.github.io/signal-lab/
-- Desk Journal: https://navin346.github.io/signal-lab/journal.html
+- Desk Journal: https://navin346.github.io/signal-lab/#sarathi
 - Every trade: https://navin346.github.io/signal-lab/data/trades.csv
 
 Read next: `MENTOR.md` (how to work with Naveen), `desk/STRATEGIES.md` (bot rules), `BACKTEST.md` (full test log).

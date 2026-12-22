@@ -33,7 +33,7 @@ SUMMARY = "https://navin346.github.io/signal-lab/data/summary.json"
 CALENDAR = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 HOUR, DAY = 3_600_000, 86_400_000
 IST = timezone(timedelta(hours=5, minutes=30))
-NAMES = {"trend": "Trend 2x", "chart": "Chart reader", "strong_weak": "New relative value", "old_relative_value": "Old relative value"}
+NAMES = {"trend": "Breakout", "chart": "Signal Vote", "strong_weak": "Strong vs Weak 14", "old_relative_value": "Strong vs Weak 7"}
 BOT = {"trend": "trend_2x", "chart": "confluence", "strong_weak": "rel_value_14"}
 WATCH = dict(BOT, old_relative_value="rel_value")          # all four bots; the fund follows the first three
 MARKET = {"up": "rising", "sideways": "sideways", "down": "falling"}
@@ -46,7 +46,7 @@ PLAYS = {
     "stretched_fall": ("Stretched fall", "market falling, and BTC 25%+ below its 100-day average or BTC funding negative over three days",
                        "+148% a year, worst fall 44%: so late in a fall, rebounds are violent"),
     "lean_in": ("Lean in", "the autopilot's fund 20%+ below its own peak", "+161% a year, worst fall 54%"),
-    "rebound": ("Rebound", "New relative value lost 10%+ in 20 days", "+145% a year, worst fall 43%"),
+    "rebound": ("Rebound", "Strong vs Weak 14 lost 10%+ in 20 days", "+145% a year, worst fall 43%"),
 }
 # Facts the autopilot doesn't use: when is each one true, and what was the autopilot's next day worth then, against its usual
 # day in that market, %, over how many days, and how sure that is. Six years; the full table is in EVIDENCE.md.
@@ -431,8 +431,8 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
         pos = (s.get("positions") or {}).get(b) or {}
         holds = ", ".join(f"{'long' if p['side'] > 0 else 'short'} {label(s, c)}" for c, p in list(pos.items())[:10]) or "nothing"
         L.append(f"| {NAMES[k]} | {usd(st[b]['equity'])} | {pct(moves(curve, b, 7, now))} | {pct(m30)}{flag} | {pct(below_peak(curve, b))} | {lo:+.0f}% to {hi:+.0f}% | {usd(made.get(b, 0.0)) if k in BOT else 'not followed'} | {holds} |")
-    L += ["", "- The fund follows Trend 2x only on BTC, ETH, SOL, XRP and BNB, at 1.5 times its size. It follows the new relative value (14 days); the old one (7 days) runs alone, for comparison.",
-          "- New and old relative value open no new longs while BTC is under its 100-day average, so in a fall they are pure short bets too.",
+    L += ["", "- The fund follows Breakout only on BTC, ETH, SOL, XRP and BNB, at 1.5 times its size. It follows Strong vs Weak 14 (14 days); the old one (7 days) runs alone, for comparison.",
+          "- Strong vs Weak 14 and 7 open no new longs while BTC is under its 100-day average, so in a fall they are pure short bets too.",
           "- Orders under $10 are skipped, as on the real exchange.", "", "**What they did in the last 24 hours** (entry to exit, India time)", *did, ""]
 
     held = (books.get("fund_manager") or {}).get("held") or []
@@ -451,7 +451,7 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
         L += [f"| {label(s, h['coin'])} | {'long' if h['side'] > 0 else 'short'} | {usd(val(h))} | {val(h) / eq:.0%} | {NAMES[h['sleeve']]} |" for h in held]
         turn = {k: sum(val(h) for h in held if h["sleeve"] == k) / 4 for k in BOT}
         L += [f"\nTotal {gr / eq:.2f}x the fund, net {net / eq:+.2f}x: a **{'one-way bet' if oneway else 'two-way book'}**. If every market rises 10%: {net / eq * 10:+.1f}% of the fund; if every market falls 10%: {-net / eq * 10:+.1f}%.",
-              f"If every trend and chart stop is hit: {usd(round(loss, 2))} ({loss / eq:+.1%}). New relative value has no stops; it halves itself after a 5% day.",
+              f"If every trend and chart stop is hit: {usd(round(loss, 2))} ({loss / eq:+.1%}). Strong vs Weak 14 has no stops; it halves itself after a 5% day.",
               f"A quarter turn of `size` moves about {usd(sum(turn.values()))} of these positions: " + ", ".join(f"{NAMES[k]} {usd(v)}" for k, v in turn.items()) + "."]
         have = {(h["sleeve"], h["coin"]) for h in held}
         now_plan = (books["fund_manager"].get("plan") or plan)["sleeves"]
@@ -778,7 +778,7 @@ def report(s=None):
     s = s or summary()
     curve, t0 = s["curve"], (s.get("started") or {}).get("rel_value_14")
     if not t0:
-        return "The trial has not started: the new relative value has no start time."
+        return "The trial has not started: Strong vs Weak 14 has no start time."
     names = {**{b: NAMES[k] for k, b in WATCH.items()}, "fund_manager": "Sarathi's fund", "fund_auto": "Smart sizing without Sarathi", "fund_equal": "Equal thirds"}
     L = [f"# The trial so far: {ist(t0, '%b %d')} to {ist(s['updated'], '%b %d')}", "", "| | $500 became | result | worst fall | trades closed |", "|---|---|---|---|---|"]
     for n, name in names.items():

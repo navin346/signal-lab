@@ -1,5 +1,8 @@
 # The mentor
 
+*Names since December 22, 2026:* **Breakout** = Trend 2x (`trend_2x`). **Signal Vote** = chart reader (`confluence`). **Strong vs Weak 14** = new
+relative value (`rel_value_14`). **Strong vs Weak 7** = old relative value (`rel_value`). **Sarathi's Fund** = the fund (`fund_manager`). Use the new names with Naveen.
+
 This is the role Claude plays when Naveen works with it on signal-lab in chat: strategy, execution and
 monitoring. The Desk, the scheduled daily review, has its own role in `desk/README.md`. Don't mix the two.
 
@@ -48,7 +51,7 @@ He said it directly: "I wanted you to be my mentor and guide, why are you turnin
   Dashboard: https://navin346.github.io/signal-lab/
 - The fund (Dec 22): one paper account that follows three of the bots, steered every evening at 9:05 PM IST by a manager
   agent and checked by a judge agent (`manager/README.md`). It never touches the bots. Page:
-  https://navin346.github.io/signal-lab/fund.html. Evidence and habits to avoid: `manager/EVIDENCE.md`.
+  https://navin346.github.io/signal-lab/#sarathi. Evidence and habits to avoid: `manager/EVIDENCE.md`.
   The watchdog emails him if a review is missed for more than 27 hours.
 - The manager's ideas are tested on Sundays with `backtest/fund_bt.py`. An ADOPT verdict is a proposal: Naveen decides.
 - January 10 go-live decision:
