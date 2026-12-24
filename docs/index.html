@@ -47,7 +47,7 @@
   </nav>
 
   <section id="performance" role="tabpanel">
-    <div class="card"><h2>How each one is doing</h2><p class="note">As if each had started with $500 of paper money on November 22. Tap a name to see how it works, with an example.</p><table id="perf"></table><p class="note" id="replaynote" style="margin:12px 0 0"></p></div>
+    <div class="card"><h2>How each one is doing</h2><p class="note">Each one started with $500 of paper money, but not on the same day. Tap a name to see how it works, with an example.</p><table id="perf"></table><p class="note" id="replaynote" style="margin:12px 0 0"></p></div>
     <div class="card"><h2>Growth</h2><div class="pick" id="views"></div><p class="note" id="viewnote"></p>
       <div class="chart"><canvas id="chart" role="img" aria-label="Growth of the paper accounts over time; the table above has the current values"></canvas></div><div class="legend" id="legend"></div></div>
   </section>
@@ -106,29 +106,30 @@ const day = t => new Date(t).toLocaleDateString("en-US", {...IST, month: "short"
 const price = v => "$" + Number(v.toPrecision(5)).toLocaleString("en-US", {maximumFractionDigits: 8});
 // decisions written before the bots were renamed on December 22
 const renamed = s => (s || "").replace(/the new relative value( bot)?|new relative value( bot)?/gi, "Strong vs Weak 14").replace(/the old relative value( bot)?|old relative value( bot)?/gi, "Strong vs Weak 7").replace(/(the )?chart reader/gi, "Signal Vote").replace(/trend 2x/gi, "Breakout").replace(/equal thirds/gi, "a plain equal split").replace(/the autopilot/g, "Snowball").replace(/The autopilot/g, "Snowball");
-let D, view = "month", who = "all", showAll = false, chart;
+let D, view = "all", who = "all", showAll = false, chart;
 
 const link = b => { const a = el("a", A[b].name); a.href = "#" + A[b].slug; return a; };
 const from = () => D.replay?.from ?? D.started[LIVE], liveFrom = () => D.replay?.until ?? D.started[LIVE], replayed = b => !!D.replay?.accounts.includes(b);
 const at = (b, t) => D.curve.find(p => p.t >= t && p.eq[b] != null)?.eq[b], startOf = (b, t) => replayed(b) && t <= from() ? BASE : at(b, t);
+const began = b => replayed(b) ? from() : D.started[b] || D.v2_started;
 const money = b => FUND[b] ? D.fund?.books?.[b]?.equity : D.stats[b]?.equity, grown = (b, t) => money(b) / (startOf(b, t) || money(b));
 function perf() {
   const head = el("tr"), T = $("perf"); let sum = 0;
-  ["Name", "$500 is now", "Since Nov 22", "Live since Dec 22"].forEach(h => head.append(el("th", h))); T.replaceChildren(head);
-  BOTS.forEach(b => { if (money(b) == null) return; const g = grown(b, from()), l = (grown(b, liveFrom()) - 1) * 100, tr = el("tr"), n = el("td"), dot = el("i", null, "dot"); sum += BASE * g;
+  ["Name", "Money now", "Since its first day", "Since Dec 22"].forEach(h => head.append(el("th", h))); T.replaceChildren(head);
+  BOTS.forEach(b => { if (money(b) == null) return; const g = money(b) / BASE, l = (grown(b, liveFrom()) - 1) * 100, tr = el("tr"), n = el("td"), dot = el("i", null, "dot"); sum += money(b);
     dot.style.background = css(A[b].col); n.append(dot, link(b)); if (A[b].isNew) n.append(" ", el("span", b === "fund_manager" ? "Monitor" : "New", "tag")); n.append(el("small", A[b].what));
-    tr.append(n, el("td", usd(BASE * g)), el("td", pct((g - 1) * 100), ptone((g - 1) * 100)), el("td", pct(l), ptone(l))); T.append(tr); });
+    const w = el("td", pct((g - 1) * 100), ptone((g - 1) * 100)); w.append(el("small", day(began(b)))); tr.append(n, el("td", usd(money(b))), w, el("td", pct(l), ptone(l))); T.append(tr); });
   const all = BASE * BOTS.length, tr = el("tr", null, "sum"), t = (sum / all - 1) * 100; const nm = el("td", "All four (AUM)"); nm.append(el("small", "from " + usd(all, 0))); tr.append(nm, el("td", usd(sum)), el("td", pct(t), ptone(t)), el("td")); T.append(tr);
-  if (D.replay) $("replaynote").textContent = "Only Breakout has a real paper record since November 22. The other three were built on December 22: before that day it is a replay, the same rules on the real prices of those days. Snowball and Sarathi's Fund share one line as long as he changes nothing.";
+  if (D.replay) $("replaynote").textContent = "Breakout's record is real from its first day. The other three were built on December 22: from November 22 until that day it is a replay, the same rules on the real prices of those days. Snowball and Sarathi's Fund share one line as long as he changes nothing.";
 }
 
 function draw() {
-  const V = {month: ["Since Nov 22", "Each account as if it had started with $500 on November 22." + (D.replay ? " Dashed: replay, before the account was live." : "")], live: ["Live since Dec 22", "The live test only. January 10: we choose which of the first two gets real money. March 31: the final decision on Snowball and Sarathi."], total: ["Total (AUM)", "All four together, as if each had started with $500 on November 22."]};
+  const V = {all: ["Since the first day", "The real money in each account, each from its own first day with $500." + (D.replay ? " Dashed: replay, before the account was live." : "")], month: ["Same start, Nov 22", "For a fair comparison: each account as if it had started with $500 on November 22." + (D.replay ? " Dashed: replay, before the account was live." : "")], live: ["Live since Dec 22", "The live test only. January 10: we choose which of the first two gets real money. March 31: the final decision on Snowball and Sarathi."], total: ["Total (AUM)", "The money in all four accounts together, since November 22."]};
   $("views").replaceChildren(...Object.entries(V).map(([k, [lab]]) => { const x = el("button", lab); x.setAttribute("aria-pressed", k === view); x.onclick = () => { view = k; draw(); }; return x; }));
   $("viewnote").textContent = V[view][1];
-  const t0 = view === "live" ? liveFrom() : from(), P = D.curve.filter(p => p.t >= t0), line = b => P.filter(p => p.eq[b] != null).map(p => ({x: p.t, y: BASE * p.eq[b] / startOf(b, t0)}));
-  const sets = view === "total" ? [{label: "All four", borderColor: css("--s1"), data: P.filter(p => BOTS.every(b => p.eq[b] != null)).map(p => ({x: p.t, y: BOTS.reduce((s, b) => s + BASE * p.eq[b] / startOf(b, t0), 0)}))}]
-    : BOTS.map(b => ({b, label: A[b].name, borderColor: css(A[b].col), data: line(b), segment: replayed(b) && view === "month" ? {borderDash: c => c.p1.parsed.x <= liveFrom() + 36e5 ? [5, 4] : undefined} : {}}));
+  const t0 = view === "live" ? liveFrom() : view === "all" ? Math.min(...BOTS.map(began)) : from(), real = view === "all" || view === "total", P = D.curve.filter(p => p.t >= t0), line = b => P.filter(p => p.eq[b] != null).map(p => ({x: p.t, y: real ? p.eq[b] : BASE * p.eq[b] / startOf(b, t0)}));
+  const sets = view === "total" ? [{label: "All four", borderColor: css("--s1"), data: P.filter(p => BOTS.every(b => p.eq[b] != null)).map(p => ({x: p.t, y: BOTS.reduce((s, b) => s + p.eq[b], 0)}))}]
+    : BOTS.map(b => ({b, label: A[b].name, borderColor: css(A[b].col), data: line(b), segment: replayed(b) && (view === "month" || view === "all") ? {borderDash: c => c.p1.parsed.x <= liveFrom() + 36e5 ? [5, 4] : undefined} : {}}));
   const few = Math.max(...sets.map(s => s.data.length)) < 30, fmt = v => usd(v), span = Math.max(...sets.flatMap(s => s.data.map(p => p.x))) - Math.min(...sets.flatMap(s => s.data.map(p => p.x)));
   chart?.destroy(); if (!window.Chart) { $("viewnote").textContent = "The chart could not load. The table above has the numbers."; return; }
   chart = new Chart($("chart"), {type: "line", data: {datasets: sets.map(s => ({...s, backgroundColor: s.borderColor, borderWidth: 2, pointRadius: few ? 3 : 0, pointHoverRadius: 5}))}, options: {responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: {mode: "index", intersect: false},
@@ -190,8 +191,8 @@ function strategies(b) {
   const box = $("strategies"); if (!b) { box.replaceChildren(el("p", "Tap a name for the full explanation with an example.", "note"), ...BOTS.map(b => { const c = el("a", null, "card row"), h = el("h3"), d = el("i", null, "dot"); c.href = "#" + A[b].slug; d.style.background = css(A[b].col); h.append(d, A[b].name); if (A[b].isNew) h.append(" ", el("span", b === "fund_manager" ? "Monitor" : "New", "tag")); c.append(h, el("p", A[b].what + ".", "note")); return c; })); return; }
   const a = A[b], back = el("a", "All strategies"), card = (h, ...x) => { const c = el("div", null, "card"); c.append(el("h2", h), ...x); return c; }, h = el("h2", a.name, "big"); back.href = "#strategies";
   const out = [back, h]; if (a.isNew || a.tag) out.push(el("p", (a.isNew || a.tag) + ".", "note")); out.push(card("The idea", el("p", a.idea)), card("How it works, step by step", list("ol", a.rules)), card("Example", el("p", a.exwhen, "note"), EX[b] ? sketch(b) : "", list("ol", a.ex), el("p", a.exend)));
-  if (D && money(b) != null) { const g = grown(b, from()), mine = [...D.trades, ...(D.fund_trades || [])].filter(t => t.strategy === b && t.closed >= from()), won = mine.filter(t => t.pnl > 0).length;
-    const x = el("p", `$500 on November 22 is now ${usd(BASE * g)} (${pct((g - 1) * 100)})${replayed(b) ? ", replayed until December 22" : ""}. ${mine.length} trades closed, ${won} with a profit.`), more = el("p", null, "note"); if (!replayed(b)) more.textContent = `Its own paper account began on ${day(D.started[b] || D.v2_started)} with $500 and has ${usd(money(b))} now.`; out.push(card("Results", x, more, el("p", a.testtext || `Five-year test (December 2021 to December 2026, hourly prices, after costs): $500 became about ${a.test}. Worst drop on the way: ${a.drop}. The rules were chosen on the same years, so expect less from now on.`))); }
+  if (D && money(b) != null) { const g = grown(b, from()), mine = [...D.trades, ...(D.fund_trades || [])].filter(t => t.strategy === b && t.closed >= began(b)), won = mine.filter(t => t.pnl > 0).length;
+    const x = el("p", `$500 on ${day(began(b))}, its first day, is now ${usd(money(b))} (${pct((money(b) / BASE - 1) * 100)})${replayed(b) ? ", replayed until December 22" : ""}. ${mine.length} trades closed, ${won} with a profit.`), more = el("p", null, "note"); if (!replayed(b)) more.textContent = `Counted from November 22, like the others: ${pct((g - 1) * 100)}.`; out.push(card("Results", x, more, el("p", a.testtext || `Five-year test (December 2021 to December 2026, hourly prices, after costs): $500 became about ${a.test}. Worst drop on the way: ${a.drop}. The rules were chosen on the same years, so expect less from now on.`))); }
   if (b === "fund_auto" && D && money(b) != null) out.push(card("Is it on track?", track()));
   out.push(card("When it loses", el("p", a.weak))); box.replaceChildren(...out);
 }

@@ -587,7 +587,7 @@ def write(state):
         "started": {s: state.get(f"{s}_started") for s in ("trend_2x", "rel_value_14")},
         "fund": fund_view(state), "replay": state.get("replay"),
         "marks": state.get("marks", {}), "marks_legacy": state.get("marks_legacy", {}),
-        "trades": [t for t in state["trades"] if t["strategy"] not in fund.BOOKS][-500:][::-1],
+        "trades": [t for t in state["trades"] if t["strategy"] in ACTIVE][-500:][::-1],
         "fund_trades": [t for t in state["trades"] if t["strategy"] in ("fund_auto", "fund_manager")][-400:][::-1], "regimes": state.get("regimes", {}),
         "news_items": state.get("news_items", [])[:100], "analyst_status": state.get("analyst_status"),
         "errors": state["errors"],
