@@ -166,3 +166,21 @@ Naveen's question. The autopilot makes +280% a year with a worst fall of 57%. Ea
   the -38% measured since Jul 2024.
 - **19 days prove nothing (new):** the autopilot was down after 19 days 45% of the time (nine times in ten between -17% and +78%), after 60 days
   30% of the time (-25% to +155%).
+
+## Can Snowball get out faster when the reason for a trade is gone? (Dec 24, two bots)
+Naveen's question. Six years, Nov 15, 2020 - Dec 23, 2026; `backtest/fast_exit_bt.py`. Snowball today: +438% a year, worst fall 65%.
+| rule | a year | worst fall | verdict |
+|---|---|---|---|
+| Market read every hour, whole plan switches when BTC is 0 / 1 / 2 / 3 / 5% past the line | +402 / +437 / +450 / +450 / +431% | -64 to -67% | **REJECT**: all five made less in 2023-26 |
+| The same, but only closing or shrinking | +425 / +428 / +437 / +447 / +444% | -63 to -65% | **REJECT**: 3 and 5% passed by 6 to 9 points, 0, 1 and 2% did not |
+| Close a coin that moved 2 / 3 / 4 / 5 of its normal days against us in 24 hours, until the bot trades it anew | +331 / +439 / +435 / +433% | -64 to -75% | **REJECT** |
+| The same, only until the next daily close | +354 / +448 / **+461** / +438% | -72 / -64 / -65 / -65% | 4 days: **WATCH**, not in Snowball |
+
+Why the last one is only on watch, although it passed the usual test and so did 3 to 4.5 days:
+- 131 exits in six years, 62 of them right by the next daily close. Without its five best days the whole gain is gone (-0.5%).
+- It made more in 2021-24 and less in 2025 (-2.7%) and 2026 (-4.4%). The worst fall is the same.
+- 2 of 100 runs with random exits did as well, but this was the best of 18 variants, so luck is a fair explanation.
+- With fills 2% worse than the hour's price it lost money against today.
+
+Being quick didn't matter: three hours late did as well (+466%) as at once. The daily close is fast enough for the market switch, because many
+crossings during the day turn back before it. On the ZEC short of December 22-23 the rule would have closed at about $793; the bot got out at $731 and $783.
