@@ -114,22 +114,20 @@ const at = (b, t) => D.curve.find(p => p.t >= t && p.eq[b] != null)?.eq[b], star
 const began = b => replayed(b) ? from() : D.started[b] || D.v2_started;
 const money = b => FUND[b] ? D.fund?.books?.[b]?.equity : D.stats[b]?.equity, grown = (b, t) => money(b) / (startOf(b, t) || money(b));
 function perf() {
-  const head = el("tr"), T = $("perf"); let sum = 0;
+  const head = el("tr"), T = $("perf");
   ["Name", "Money now", "Since its first day", "Since Dec 22"].forEach(h => head.append(el("th", h))); T.replaceChildren(head);
-  BOTS.forEach(b => { if (money(b) == null) return; const g = money(b) / BASE, l = (grown(b, liveFrom()) - 1) * 100, tr = el("tr"), n = el("td"), dot = el("i", null, "dot"); sum += money(b);
+  BOTS.forEach(b => { if (money(b) == null) return; const g = money(b) / BASE, l = (grown(b, liveFrom()) - 1) * 100, tr = el("tr"), n = el("td"), dot = el("i", null, "dot");
     dot.style.background = css(A[b].col); n.append(dot, link(b)); if (A[b].isNew) n.append(" ", el("span", b === "fund_manager" ? "Monitor" : "New", "tag")); n.append(el("small", A[b].what));
     const w = el("td", pct((g - 1) * 100), ptone((g - 1) * 100)); w.append(el("small", day(began(b)))); tr.append(n, el("td", usd(money(b))), w, el("td", pct(l), ptone(l))); T.append(tr); });
-  const all = BASE * BOTS.length, tr = el("tr", null, "sum"), t = (sum / all - 1) * 100; const nm = el("td", "All four (AUM)"); nm.append(el("small", "from " + usd(all, 0))); tr.append(nm, el("td", usd(sum)), el("td", pct(t), ptone(t)), el("td")); T.append(tr);
   if (D.replay) $("replaynote").textContent = "Breakout's record is real from its first day. The other three were built on December 22: from November 22 until that day it is a replay, the same rules on the real prices of those days. Snowball and Sarathi's Fund share one line as long as he changes nothing.";
 }
 
 function draw() {
-  const V = {all: ["Since the first day", "The real money in each account, each from its own first day with $500." + (D.replay ? " Dashed: replay, before the account was live." : "")], month: ["Same start, Nov 22", "For a fair comparison: each account as if it had started with $500 on November 22." + (D.replay ? " Dashed: replay, before the account was live." : "")], live: ["Live since Dec 22", "The live test only. January 10: we choose which of the first two gets real money. March 31: the final decision on Snowball and Sarathi."], total: ["Total (AUM)", "The money in all four accounts together, since November 22."]};
+  const V = {all: ["Since the first day", "The real money in each account, each from its own first day with $500." + (D.replay ? " Dashed: replay, before the account was live." : "")], month: ["Same start, Nov 22", "For a fair comparison: each account as if it had started with $500 on November 22." + (D.replay ? " Dashed: replay, before the account was live." : "")], live: ["Live since Dec 22", "The live test only. January 10: we choose which of the first two gets real money. March 31: the final decision on Snowball and Sarathi."]};
   $("views").replaceChildren(...Object.entries(V).map(([k, [lab]]) => { const x = el("button", lab); x.setAttribute("aria-pressed", k === view); x.onclick = () => { view = k; draw(); }; return x; }));
   $("viewnote").textContent = V[view][1];
-  const t0 = view === "live" ? liveFrom() : view === "all" ? Math.min(...BOTS.map(began)) : from(), real = view === "all" || view === "total", P = D.curve.filter(p => p.t >= t0), line = b => P.filter(p => p.eq[b] != null).map(p => ({x: p.t, y: real ? p.eq[b] : BASE * p.eq[b] / startOf(b, t0)}));
-  const sets = view === "total" ? [{label: "All four", borderColor: css("--s1"), data: P.filter(p => BOTS.every(b => p.eq[b] != null)).map(p => ({x: p.t, y: BOTS.reduce((s, b) => s + p.eq[b], 0)}))}]
-    : BOTS.map(b => ({b, label: A[b].name, borderColor: css(A[b].col), data: line(b), segment: replayed(b) && (view === "month" || view === "all") ? {borderDash: c => c.p1.parsed.x <= liveFrom() + 36e5 ? [5, 4] : undefined} : {}}));
+  const t0 = view === "live" ? liveFrom() : view === "all" ? Math.min(...BOTS.map(began)) : from(), real = view === "all", P = D.curve.filter(p => p.t >= t0), line = b => P.filter(p => p.eq[b] != null).map(p => ({x: p.t, y: real ? p.eq[b] : BASE * p.eq[b] / startOf(b, t0)}));
+  const sets = BOTS.map(b => ({b, label: A[b].name, borderColor: css(A[b].col), data: line(b), segment: replayed(b) && (view === "month" || view === "all") ? {borderDash: c => c.p1.parsed.x <= liveFrom() + 36e5 ? [5, 4] : undefined} : {}}));
   const few = Math.max(...sets.map(s => s.data.length)) < 30, fmt = v => usd(v), span = Math.max(...sets.flatMap(s => s.data.map(p => p.x))) - Math.min(...sets.flatMap(s => s.data.map(p => p.x)));
   chart?.destroy(); if (!window.Chart) { $("viewnote").textContent = "The chart could not load. The table above has the numbers."; return; }
   chart = new Chart($("chart"), {type: "line", data: {datasets: sets.map(s => ({...s, backgroundColor: s.borderColor, borderWidth: 2, pointRadius: few ? 3 : 0, pointHoverRadius: 5}))}, options: {responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: {mode: "index", intersect: false},
