@@ -182,5 +182,5 @@ Why the last one is only on watch, although it passed the usual test and so did 
 - 2 of 100 runs with random exits did as well, but this was the best of 18 variants, so luck is a fair explanation.
 - With fills 2% worse than the hour's price it lost money against today.
 
-Being quick didn't matter: three hours late did as well (+466%) as at once. The daily close is fast enough for the market switch, because many
-crossings during the day turn back before it. On the ZEC short of December 22-23 the rule would have closed at about $793; the bot got out at $731 and $783.
+Being quick didn't matter: three hours late did as well (+466%) as at once. For the market switch the daily close is fast
+enough: 101 of the 261 crossings during the day had turned back by the close (12 of 87 when BTC had to be 2% past the line). On the ZEC short of December 22-23 the rule would have closed at about $793; the bot got out at $731 and $783.
