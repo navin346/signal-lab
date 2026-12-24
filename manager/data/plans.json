@@ -33,5 +33,16 @@
   },
   "call": null,
   "call_until": null
+ },
+ {
+  "t": 1798126859172,
+  "id": "2026-12-24-2105",
+  "dials": {
+   "size": 1.0,
+   "trend": 1.0,
+   "strong_weak": 1.0
+  },
+  "call": null,
+  "call_until": null
  }
 ]
