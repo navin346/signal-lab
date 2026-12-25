@@ -24,8 +24,8 @@ t,utc,asset,view,conf,invalidation,action,bots_net,price,px_24h,px_72h,view_24h_
 1797781029695,2026-12-20 15:37,SOL,up,2,55,none,0,59.872,57.743,58.47,-3.56,-2.34,0,"+3.9% to 60, taker buys 1.12; bots flat"
 1797781031186,2026-12-20 15:37,GOLD,down,2,3780,none,-1,3656.2,3631.2,3580.7,0.68,2.06,0,"Flat, below all averages; agrees with confluence short"
 1797781033248,2026-12-20 15:37,NASDAQ,up,2,26800,none,0,27785,27816,27589,0.11,-0.71,0,Holding near its 30-day high (95% of range) over the weekend; bots flat
-1797867442634,2026-12-21 15:37,BTC,down,2,48500,none,-1,44996,45542,,-1.21,,,"Bounce failed: -4% to 45.1k, back below 4H EMAs, 3.4M longs liquidated vs /bin/bash.8M shorts, taker sell 0.93-0.94, Coinbase premium -11bps, ETF MTD -844M. Agrees with confluence short"
-1797867445228,2026-12-21 15:37,ETH,unclear,2,1400,none,0,1476.6,1475.8,,,,,"-5% to 1,480, lost the daily EMA20; ETH/BTC still +20% in 30d. Bots flat"
-1797867447208,2026-12-21 15:37,SOL,unclear,2,55,none,0,57.5373,57.642,,,,,"-4% to 57.7, below 4H EMAs, taker sell 0.93; bots flat"
-1797867449370,2026-12-21 15:37,GOLD,down,2,3780,none,-1,3620.2,3603.9,,0.45,,,"-3% week, below all averages, 10y above 5%; agrees with confluence short"
-1797867451033,2026-12-21 15:37,NASDAQ,up,2,26800,none,0,27790,27400,,-1.40,,,"Holding 94% of 30-day range under the 27,949 high; bots flat"
+1797867442634,2026-12-21 15:37,BTC,down,2,48500,none,-1,44996,45542,49364,-1.21,-9.71,0,"Bounce failed: -4% to 45.1k, back below 4H EMAs, 3.4M longs liquidated vs /bin/bash.8M shorts, taker sell 0.93-0.94, Coinbase premium -11bps, ETF MTD -844M. Agrees with confluence short"
+1797867445228,2026-12-21 15:37,ETH,unclear,2,1400,none,0,1476.6,1475.8,1577.5,,,0,"-5% to 1,480, lost the daily EMA20; ETH/BTC still +20% in 30d. Bots flat"
+1797867447208,2026-12-21 15:37,SOL,unclear,2,55,none,0,57.5373,57.642,61.35,,,0,"-4% to 57.7, below 4H EMAs, taker sell 0.93; bots flat"
+1797867449370,2026-12-21 15:37,GOLD,down,2,3780,none,-1,3620.2,3603.9,3637,0.45,-0.46,0,"-3% week, below all averages, 10y above 5%; agrees with confluence short"
+1797867451033,2026-12-21 15:37,NASDAQ,up,2,26800,none,0,27790,27400,28061,-1.40,0.98,0,"Holding 94% of 30-day range under the 27,949 high; bots flat"
