@@ -25,6 +25,7 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from lab import fund, market  # noqa: E402
+from manager import practice  # noqa: E402
 
 TODAY, DATA = ROOT / "manager" / "today", ROOT / "manager" / "data"
 PLANS, DECISIONS, LESSONS = DATA / "plans.json", DATA / "decisions.jsonl", DATA / "lessons.md"
@@ -354,6 +355,43 @@ def facts_table(day, ms):
     return rows, f"{where}, where its usual day is {USUAL[state]:+.2f}%"
 
 
+def practice_table(held, now):
+    """What a practice call can rest on, coin by coin: is the reason for the trade still there?"""
+    if not held:
+        return ["The fund holds nothing, so there is nothing to call."]
+
+    def coin(c, n=31):
+        x = [b["c"] for b in market.candles(c, n, "1d", pause=0.2)]
+        r = [b / a - 1 for a, b in zip(x, x[1:])]
+        return x[-1] / x[-15] - 1, (sum(v * v for v in r) / len(r)) ** 0.5
+    try:
+        btc = pct(coin("BTC")[0])
+    except Exception:
+        btc = "n/a"
+    L = ["", f"| position | bot | open since | price against us since then | last 24 hours, against us | a normal day | 14 days (Bitcoin {btc}) | funding a year, 3 days | called? |", "|---|---|---|---|---|---|---|---|---|"]
+    for name, h in held.items():
+        try:
+            m14, day = coin(h["coin"])
+            hr = [b["c"] for b in market.candles(h["coin"], 25, "1h", pause=0.2)]
+            f = [r for _, r in market.funding_history(h["coin"], 72)]
+            cells = [pct(-h["side"] * (hr[-1] / h["entry"] - 1)), pct(-h["side"] * (hr[-1] / hr[0] - 1)), f"{day:.1%}", pct(m14), pct(sum(f) / len(f) * 24 * 365, 0) if f else "n/a"]
+        except Exception:
+            cells = ["n/a"] * 5
+        L.append(f"| {'long' if h['side'] > 0 else 'short'} {name} | {NAMES[next(k for k, b in BOT.items() if b == h['bot'])]} | {ist(h['opened'], '%b %d')} | " + " | ".join(cells) + f" | {'yes' if h['called'] else 'no'} |")
+    return L
+
+
+def practice_log(calls, n=6):
+    """The last calls and what became of them."""
+    if not calls:
+        return []
+    L = ["", "| called | position | because | closing made | against closing any | state |", "|---|---|---|---|---|---|"]
+    for c in calls[-n:]:
+        num = lambda k: f"{c[k]:+.2f}%" if c.get(k) is not None else "not known yet"
+        L.append(f"| {ist(c['t'], '%b %d')} | {'long' if c['side'] > 0 else 'short'} {c['name']} | {c['broken']} | {num('made_pct')} | {num('edge_pct')} | {'finished' if c.get('done') else 'running'} |")
+    return L
+
+
 def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
     now, s = now_ms(), s or summary()
     ms = ms or market_state()
@@ -465,6 +503,16 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
     else:
         L += ["Nothing.", ""]
 
+    calls, pheld, lost = [], {}, ""
+    try:
+        calls = practice.update(practice.load(), s, now, market.candles, market.funding_history)
+        if calls:
+            practice.save(calls)
+    except Exception as e:                                   # practice must never stop the review: no calls tonight, and say so
+        lost = f"**manager/data/practice.json can't be read ({type(e).__name__}): make no practice calls and tell Naveen.**"
+    pheld = {} if lost else {label(s, h["coin"]): dict(h, called=any((c["bot"], c["coin"], c["opened"]) == (h["bot"], h["coin"], h["opened"]) for c in calls)) for h in practice.holdings(s)}
+    L += ["### Practice calls: close this position?", lost or practice.line(calls), *practice_table(pheld, now), *practice_log(calls), ""]
+
     L += ["## 7. US events in the next 48 hours", *(cal or events()), ""]
     L += ["## 8. Your last decisions"]
     L += [f"- {ist(d['t'], '%b %d')}: {dials_text(d['dials'])}; confidence {d['confidence']}; judge: {d['verdict']}; against the autopilot {d['vs_auto_pct']:+.2f}% over {d['days']} days. {d['reason'][:160]}"
@@ -482,7 +530,7 @@ def packet(s=None, ms=None, live=None, brief_text=None, cal=None):
     (TODAY / "packet.json").write_text(json.dumps({
         "id": pid, "t": now, "regime": ms["regime"], "active": active, "plays_ask": fund.play_dials(active), "one_way": oneway,
         "market": {k: ms[k] for k in ("regime", "price", "avg100")}, "day": day,
-        "stale_h": round(age, 1), "running_call": call, "running_until": until, "books": {n: v.get("equity") for n, v in books.items()}}))
+        "stale_h": round(age, 1), "held": pheld, "running_call": call, "running_until": until, "books": {n: v.get("equity") for n, v in books.items()}}))
     return text
 
 
@@ -599,6 +647,20 @@ def check_plan(p, pk, past, packet_text=None, tests=""):
     return bad
 
 
+def check_practice(p, pk, packet_text=None, draft=None):
+    """The practice calls, and that each rests on a number of tonight's packet or on news with two sources."""
+    bad = practice.check(p, pk, draft)
+    if not bad and p["practice"]:
+        tonight, news = [x for x, _ in numbers(packet_text or "")], [n for n in p.get("news") or [] if news_facts({"news": [n]})[0]]
+        for c in p["practice"]:
+            wrong = unknown(c["broken"], tonight) if packet_text else []
+            if wrong:
+                bad.append(f"practice {c['coin']}: not in the packet: {', '.join(wrong)}")
+            if not numbers(c["broken"]) and not any(re.search(rf"\b{re.escape(c['coin'])}\b", n["what"], re.I) for n in news):
+                bad.append(f"practice {c['coin']}: broken needs a number from the packet, or a news item with two sources that names {c['coin']}")
+    return bad
+
+
 def check_answers(f, v, draft):
     """The final plan against the judge: every point answered, and nothing changed that no accepted point asked for."""
     bad, points, ans = [], v.get("must_fix") or [], f.get("answers") or []
@@ -613,7 +675,7 @@ def check_answers(f, v, draft):
 
 
 def digest(p):
-    keys = ("market", "dials", "confidence", "likelier_mistake", "reason", "evidence", "news", "against", "wrong_if")
+    keys = ("market", "dials", "confidence", "likelier_mistake", "reason", "evidence", "news", "against", "wrong_if", "practice")
     return hashlib.sha256(json.dumps({k: p.get(k) for k in keys}, sort_keys=True).encode()).hexdigest()[:10]
 
 
@@ -656,11 +718,12 @@ def check(what):
     if not isinstance(p, dict):
         return [f"manager/today/{what}.json is missing or is not valid JSON"]
     if what == "draft":
-        return check_plan(p, pk, decisions(), *sources())
+        return check_plan(p, pk, decisions(), *sources()) + check_practice(p, pk, sources()[0])
     if what == "verdict":
         d = read(TODAY / "draft.json")
         return check_verdict(p, d, pk) if d else ["there is no draft to judge"]
-    return check_plan(p, pk, decisions(), *sources()) + check_answers(p, read(TODAY / "verdict.json", {}), read(TODAY / "draft.json", {}))
+    d = read(TODAY / "draft.json", {})
+    return check_plan(p, pk, decisions(), *sources()) + check_answers(p, read(TODAY / "verdict.json", {}), d) + check_practice(p, pk, sources()[0], d)
 
 
 # ------------------------------------------------------------------------------------------------ filing it
@@ -674,7 +737,7 @@ def submit():
     past = decisions()
     if past and past[-1]["id"] == pk["id"]:
         raise SystemExit("this packet was already filed: for a new decision, start with a new packet")
-    bad = [f"verdict: {x}" for x in check_verdict(v, d, pk)] + [f"final: {x}" for x in check_plan(f, pk, past, *sources()) + check_answers(f, v, d)]
+    bad = [f"verdict: {x}" for x in check_verdict(v, d, pk)] + [f"final: {x}" for x in check_plan(f, pk, past, *sources()) + check_answers(f, v, d) + check_practice(f, pk, sources()[0], d)]
     if bad:
         raise SystemExit("not filed:\n- " + "\n- ".join(bad))
     blocked = v["verdict"] == "block"
@@ -689,12 +752,13 @@ def submit():
            **{k: f[k] for k in ("confidence", "likelier_mistake", "reason", "evidence", "against", "wrong_if", "analysts", "yesterday")},
            "market_why": f["market"]["why"], "draft_dials": d["dials"], "verdict": v["verdict"], "scores": v["scores"], "judge": v["one_line"],
            "points": v.get("must_fix") or [], "notes": v.get("notes") or [], "answers": f.get("answers") or [], "needs_naveen": f.get("needs_naveen") or "",
-           "idea": f.get("idea") or "", "books": pk["books"]}
+           "idea": f.get("idea") or "", "practice": [] if blocked else f["practice"], "books": pk["books"]}
     DATA.mkdir(parents=True, exist_ok=True)
     with DECISIONS.open("a") as fh:
         fh.write(json.dumps(rec) + "\n")
     plans = read(PLANS, [])[-200:] + [{"t": now, "id": pk["id"], "dials": dials, "call": call, "call_until": until}]
     PLANS.write_text(json.dumps(plans, indent=1))
+    practice.file(rec["practice"], pk, now)
     journal(rec, now)
     print(f"filed {rec['id']}: {dials_text(dials)}" + (f"; market called {MARKET[call]} until {ist(until)}" if call else "") + (" (blocked by the judge: the fund stays on autopilot)" if blocked else ""))
     return rec
@@ -719,6 +783,8 @@ def journal(rec, now):
     if rec["points"] or rec["notes"]:
         L.append("\n".join([f"- {x['point']} Fix: {x['fix']}" + (f" Manager: {a['response']}, {a['because']}" if a else "")
                             for x, a in zip(rec["points"], rec["answers"] + [None] * len(rec["points"]))] + [f"- Note: {n}" for n in rec["notes"]]))
+    for c in rec.get("practice") or []:
+        L.append(f"**Practice call, nothing is closed:** close {c['coin']}. {c['broken']} Wrong if: {c['wrong_if']}")
     L.append(f"**Looking back:** {rec['yesterday']}")
     if rec["idea"]:
         L.append(f"**Idea to test:** {rec['idea']}")
@@ -768,6 +834,7 @@ def audit(s=None):
     L += ["| what you did | reviews | made against the autopilot | right |", "|---|---|---|---|"]
     L += [f"| {k} | {len(v)} | {sum(v):+.2f}% | {sum(x > 0 for x in v)} of {len(v)} |" for k, v in sorted(groups.items(), key=lambda x: sum(x[1]))]
     ideas = [f"- {ist(d['t'], '%b %d')}: {d['idea']}" for d in decs[-14:] if d.get("idea")]
+    L += ["", "## Practice calls", practice.line(practice.load()), *practice_log(practice.load(), 30)]
     L += ["", "## Ideas waiting for a test", *(ideas or ["- none"]), "",
           "Fetch the prices once: `python -m backtest.fetch_bn --data manager/cache` (about 10 minutes). Then test an idea in about a minute:",
           "`python -m backtest.fund_bt --data manager/cache --set KEY=VALUE` (the keys are listed at the top of backtest/fund_bt.py).",
@@ -794,7 +861,7 @@ def report(s=None):
             fall = min(fall, x / top - 1)
         n_tr = "" if n in fund.BOOKS else sum(t["strategy"] == n and t["closed"] >= t0 for t in s["trades"])
         L.append(f"| {name} | {usd(500 * eq[-1] / eq[0])} | {pct(eq[-1] / eq[0] - 1)} | {pct(fall)} | {n_tr} |")
-    return "\n".join(L + ["", "Falls are measured on the points the page keeps, about one per bot run. Compare with the normal ranges in the evening packet and with",
+    return "\n".join(L + ["", "Practice calls: " + practice.line(practice.load()), "", "Falls are measured on the points the page keeps, about one per bot run. Compare with the normal ranges in the evening packet and with",
                           "EVIDENCE.md: less than a month is mostly luck."])
 
 

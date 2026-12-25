@@ -269,7 +269,7 @@ def test_both_ai_and_autopilot_books_read_the_same_day_once_a_day():
 PK = {"id": "2027-01-04-2107", "t": 10 ** 12, "regime": "up", "active": ["broad_rise"], "plays_ask": dict(fund.NEUTRAL, size=1.5), "books": {},
       "market": {"regime": "up", "price": 110.0, "avg100": 100.0}, "day": dict(QUIET, breadth=0.76)}
 TEXT = "76% of the top 30, BTC +9.4% from the average, funding +33.8% a year, 71,200 and 14%"
-OK = {"packet": PK["id"], "market": {"call": "up", "why": "up 14% in 30 days"}, "dials": dict(fund.NEUTRAL), "confidence": 3, "likelier_mistake": "too small",
+OK = {"practice": [], "packet": PK["id"], "market": {"call": "up", "why": "up 14% in 30 days"}, "dials": dict(fund.NEUTRAL), "confidence": 3, "likelier_mistake": "too small",
       "reason": "The autopilot already presses", "evidence": ["76% are above their average", "BTC 9% above"], "against": "funding is hot", "wrong_if": "below 71,200",
       "yesterday": "first review", "analysts": {"trend": "fine", "strong_weak": "fine"}}
 

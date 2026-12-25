@@ -28,6 +28,10 @@ facts, numbers that exist). You judge the thinking, in this order:
    market rule is overruled only with three strong facts.
 5. **Clarity.** Would Naveen, who is not technical, understand what is being done, and what would prove it wrong?
 
+**Practice calls** (`practice`) close nothing: they are scored to find out whether the manager can tell when a trade's reason is gone. They don't touch the
+verdict on the plan unless a fact in them is wrong. Check that each rests on a fact about that coin, not on the position losing money or on
+Bitcoin's move, and that the fact is true. A wrong fact is a must-fix: drop the call. A weak call is a note: let it be scored.
+
 "Be more careful" is not a valid point. Neither is "be bolder". A point names a number, says what it costs, and says what to
 change.
 

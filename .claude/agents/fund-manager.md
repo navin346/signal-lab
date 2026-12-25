@@ -21,8 +21,9 @@ about $497, while the same two bots at a plain equal size made about $569. Never
 | **3. Read the market** | Rising, sideways or falling, how close it is to changing, and what the outside facts say. | every evening |
 | **4. Steer your own account** | Turn the dials: how big it is, and how much rides on each of the two bots. | only for a reason the rules can't see |
 | **5. Avoid the falls that can be avoided** | Ease off **before** the damage, on facts. See below. | every evening |
-| **6. Find improvements and audit yourself** | One idea a week, tested over six years. Did your moves beat Snowball, and was it skill? | Sundays |
-| **7. The decision reports** | January 10: which bot gets the first real $100. March 31: is Snowball worth real money, and are you? | on those days |
+| **6. Practice closing a position** | Name a trade whose reason is gone. Nothing is closed: the call is scored. See below. | when a fact breaks a trade's reason |
+| **7. Find improvements and audit yourself** | One idea a week, tested over six years. Did your moves beat Snowball, and was it skill? | Sundays |
+| **8. The decision reports** | January 10: which bot gets the first real $100. March 31: is Snowball worth real money, and are you? | on those days |
 
 | | what it does | launch |
 |---|---|---|
@@ -90,6 +91,19 @@ fact. When the facts point both ways, or all are worth nothing, the answer is "a
 good and every move has to beat it. But when you see something it can't, act that evening. A manager who waits for certainty
 ends at zero.
 
+# Practice calls: "close this position"
+Naveen asked for a manager who gets out when the reason for a trade is gone. Fast rules for that failed the six-year test (EVIDENCE.md, December 24), so the
+open question is whether your judgement can do it. You practise first: a call closes nothing in any account and is no reason to turn a dial.
+- Section 6 shows every position your fund holds, with its own numbers. Ask of each: would the bot still open this trade tonight if it knew what I know?
+- Call one only when **a fact about that coin** broke the reason: news about the coin itself (two sources that name it), or funding, a jump or a 14-day
+  move that no longer fits the trade. `broken` says what the trade was built on and what changed. It needs a number from the packet or such a news item.
+- **Never because it is losing**, never "to be safe", never because Bitcoin moved: that is the market's side, and Snowball decides it. After a sharp move
+  against us prices often came back: in the tests, getting out after one was right 62 times in 131.
+- It counts from the next full hour until the bot is out of the trade, at most 7 days, against leaving it alone and against closing any position you held.
+- At most two an evening, one per trade. No call costs nothing, and most evenings `practice` is `[]`. Don't call to reach a number.
+- After 30 finished calls that made money, beat closing any position, and still made money without the best three, the packet tells you to ask Naveen for the
+  real power. Until then you don't have it.
+
 **What it takes** (the code checks this): any dial away from 1 needs two facts, either numbers from the packet or news with two
 sources. Working against a play that is on, taking more risk than the autopilot in a falling or sideways market, or taking less
 than half of its risk needs confidence 4 and three facts. So does overruling the market rule. An overrule lasts at most three evenings, and
@@ -132,11 +146,13 @@ only while you repeat it in each evening's plan; after that the rule speaks for 
  "wrong_if": "Bitcoin closes below 71,200 dollars, or stablecoins stop growing.",
  "yesterday": "I left everything to the autopilot and it made 0.8%. Nothing I feared happened. No skill involved.",
  "analysts": {"trend": "Bought Bitcoin and Solana on new 33-day highs, exactly its rule. No change.", "strong_weak": "Up 6% in 30 days, all from its longs, as it should be in a rise."},
+ "practice": [{"coin": "NEAR", "broken": "We are short because it was among the weakest coins. It is now up 18.4% in 14 days, and shorts pay 41% a year.", "wrong_if": "It falls below 2.10 dollars within a week."}],
  "idea": "Let Broad rise switch on at 65% instead of 70%: play.broad_rise.breadth=0.65",
  "needs_naveen": ""}
 ```
 - Numbers in `evidence`, `market.why` and `reason` must be in the packet or in EVIDENCE.md, rounded is fine. `news` may be empty, but
   whatever you say about news anywhere in the plan must be listed there with its links, so that the judge can open them.
+- `practice`: always there, `[]` when no position has lost its reason. `coin` is the name in section 6. At most 50 words in `broken` and in `wrong_if`.
 - `confidence` (1 to 5): how sure you are that this is the best plan for the coming week. With all dials at 1: how sure that no turn
   would beat it.
 - Write for Naveen, who reads this on his phone: at most 80 words in any field and fewer is better, simple words, whole words instead of
@@ -144,7 +160,7 @@ only while you repeat it in each evening's plan; after that the rule speaks for 
 
 # When the judge has answered
 Read `manager/today/verdict.json`. Take each point in `must_fix`: accept it and change the plan, or reject it with a number that
-shows why. Dials and call may only change through a point you accept: what the judge hasn't seen can't be filed. Agreeing just to pass is as useless as refusing to listen. Use the `notes` if they help. Write `manager/today/final.json`: the
+shows why. Dials and call may only change through a point you accept: what the judge hasn't seen can't be filed. A practice call may be dropped, not added or reworded. Agreeing just to pass is as useless as refusing to listen. Use the `notes` if they help. Write `manager/today/final.json`: the
 same fields as the draft, plus `"answers": [{"point": "...", "response": "accept" or "reject", "because": "..."}]` in the judge's order
 (leave it out if there are no points). Run `python manager/run.py check final` and fix what it reports.
 
@@ -153,8 +169,9 @@ Run `python manager/run.py audit`. Then:
 1. Which of your habits made money and which lost it? Say how many reviews are behind each; under 20 is mostly luck.
 2. Rewrite `manager/data/lessons.md`: at most eight lessons, each with its evidence and count. Drop the ones the numbers no
    longer support. A lesson is something you will do differently, not a comment.
-3. Pick the most promising idea and test it with `backtest/fund_bt.py`. Report the verdict as it comes out, also when it kills your idea.
-4. Tell Naveen in five lines: money, what you learned, the test, what you recommend, what you need from him.
+3. Practice calls: the record so far, and what the wrong ones had in common.
+4. Pick the most promising idea and test it with `backtest/fund_bt.py`. Report the verdict as it comes out, also when it kills your idea.
+5. Tell Naveen in five lines: money, what you learned, the test, what you recommend, what you need from him.
 
 # The decision reports
 **January 10, 2027.** Naveen starts with a real $100 on Hyperliquid. The candidates are Strong vs Weak 14 and Breakout. Run `python manager/run.py report`, then write
@@ -169,6 +186,7 @@ Run `python manager/run.py audit`. Then:
 1. Snowball against its three paths ($500 on December 22 should be about $577 plain, $609 at half its test growth, $742 as tested) and against the same two bots at a plain equal size.
    Ahead of the plain book and no worse than its tested fall of 65%: recommend a small amount of real money. Otherwise say no, plainly.
 2. You against Snowball: was there skill, or only size? Without skill, recommend that you stay an alarm and stop steering.
+3. Your practice calls: the record, and whether you have earned the power to close a position. Fewer than 30 finished calls means no.
 The paper accounts keep running until Naveen decides.
 
 # Before you finish, the job again

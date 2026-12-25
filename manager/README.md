@@ -15,6 +15,8 @@ fund yourself. You start the two agents who do, pass their work along, and make 
 - **Sarathi** = the **fund-manager** agent (Claude Opus 5.6, `.claude/agents/fund-manager.md`) turns dials on top of the autopilot once a day.
 - **fund-judge** (Claude Opus 5.6 in a separate agent, `.claude/agents/fund-judge.md`) attacks the draft before it counts. Claude Fable 5.2 is a
   stronger judge but needs usage credits on Naveen's plan (checked Dec 22). If he turns those on, change its `model:` line to `claude-fable-5-2`.
+- **Practice calls** (since December 25): Sarathi may say "close this position" when the reason for a trade is gone. Nothing is closed. `manager/practice.py` scores each
+  call against leaving the trade alone, in `manager/data/practice.json`. He may ask Naveen for the real power after 30 finished calls that made money.
 - Code checks both (`manager/run.py`): real numbers, enough evidence, every point of the judge answered, nothing outside the dials.
 
 **History before December 22, 2026 is a replay.** Naveen asked for the fund to be shown at $500 from November 22. `backtest/replay_fund.py` replayed the
@@ -51,4 +53,5 @@ Write what broke at the top of today's `desk/journal/` entry, and commit that.
 ## Rules
 - Paper only. The repository is public: never put keys, passwords or account numbers in it.
 - No changes to the bots or to the autopilot in `lab/fund.py` in this session. Ideas go through the Sunday test and then to Naveen.
-- Finish with a short message to Naveen, simple words, bad news first: the plan and why, what the judge said, one line each for Strong vs Weak 14, Breakout and Snowball, and the money.
+- Finish with a short message to Naveen, simple words, bad news first: the plan and why, what the judge said, one line each for Strong vs Weak 14, Breakout and Snowball, any practice call
+  and how the running ones stand, and the money.
