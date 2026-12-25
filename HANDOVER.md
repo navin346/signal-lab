@@ -12,13 +12,10 @@ if each had started with $500 that day; every name links to its one-page explana
 Written Dec 21, 2026, corrected and extended Dec 22 (marked *Dec 22*). Live numbers are from the 9:08 PM IST bot run on Dec 21. Everything here is **paper money**; no
 real order has ever been placed.
 
-**In short:** four paper bots are running and all are in profit. On **January 10** one trend bot (Trend 2x or Trend
-Pro) may go live with $100 on Hyperliquid. The real-money bot that needs is **not started**, and it is the main thing
-standing between here and going live.
-
-*Dec 22:* a **fund with an AI manager** now sits on top of the bots (`manager/`, `lab/fund.py`). It follows three of them in one paper account and
-changes how much rides on each as the market changes. In six years of tests on unbiased coin lists its autopilot made +280% a year with a worst fall of 57%.
-Neither trend bot alone comes close, so read section 8 before picking one of them for real money.
+**In short (Dec 25):** the lab is now three strategies and a monitor: Strong vs Weak 14, Breakout, Snowball, and Sarathi. On **January 10** the choice
+for a first real $100 on Hyperliquid is Strong vs Weak 14, Breakout, or both. Snowball and Sarathi stay on paper until **March 31**. Where the text
+below still speaks of four bots, Trend Pro, the Desk, or taking the autopilot live on January 10, this paragraph wins. A private repo,
+`navin346/hyperliquid-bot`, has existed since Nov 15; no real order has been placed.
 
 - The fund: https://navin346.github.io/signal-lab/#sarathi
 - Dashboard: https://navin346.github.io/signal-lab/

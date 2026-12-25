@@ -51,15 +51,18 @@ He said it directly: "I wanted you to be my mentor and guide, why are you turnin
 
 ## Where things stand (update this when it changes)
 - Full history, results, failures and next steps: `HANDOVER.md` (Dec 21, 2026).
-- Bots: trend_2x, confluence, rel_value_14 (new relative value, since Dec 22), rel_value (old); Trend Pro was closed on Dec 22. Sarathi (`manager/`) watches all four, compared against holding BTC, gold and Nasdaq.
-  Dashboard: https://navin346.github.io/signal-lab/
-- The fund (Dec 22): one paper account that follows three of the bots, steered every evening at 9:05 PM IST by a manager
-  agent and checked by a judge agent (`manager/README.md`). It never touches the bots. Page:
-  https://navin346.github.io/signal-lab/#sarathi. Evidence and habits to avoid: `manager/EVIDENCE.md`.
+- Three strategies and a monitor (since Dec 22, 10:30 PM). Use these names with Naveen:
+  1. **Strong vs Weak 14** (`rel_value_14`): long the strongest coins, short the weakest, over 14 days.
+  2. **Breakout** (`trend_2x`): the ~33-day breakout rule.
+  3. **Snowball** (`fund_auto`): trades of 1 and 2 in one account, sized by the market. The aggressive one.
+  Monitor: **Sarathi** (`fund_manager`) watches all three every evening at 9:05 PM IST and copies Snowball with his own changes; a judge
+  agent checks him (`manager/README.md`). Evidence: `manager/EVIDENCE.md`. He never touches the bots.
+  Closed on Dec 22: Trend Pro, Signal Vote (`confluence`), Strong vs Weak 7 (`rel_value`).
+  Dashboard: https://navin346.github.io/signal-lab/ (compared against holding BTC, gold and Nasdaq).
   The watchdog emails him if a review is missed for more than 27 hours.
 - The manager's ideas are tested on Sundays with `backtest/fund_bt.py`. An ADOPT verdict is a proposal: Naveen decides.
 - January 10 go-live decision:
-  1. Pick what goes live. Proposed on Dec 22, waiting for Naveen: the fund's autopilot instead of one trend bot (HANDOVER.md, section 8).
+  1. Pick Strong vs Weak 14, Breakout, or both. Snowball and Sarathi stay on paper until March 31.
   2. Check that live paper trades matched the rule and that results sit inside the backtest range.
   3. Start with $100 real money on Hyperliquid, compared against holding spot.
 - Before real money: the Hyperliquid bot needs an always-on runner (GitHub's schedule is unreliable), a code
