@@ -582,7 +582,8 @@ class RelativeValue(Strategy):
                    "standard deviations from the pack): crashed coins tend to bounce violently. Trades smaller (down to "
                    "1/3 size) when its own daily swings are bigger than usual. New longs only while BTC is above its "
                    "100-day average (shorts always). Watched every hour: if the book loses "
-                   "5% in a day it is cut in half until the next daily rebalance")
+                   "5% in a day every position is cut in half, once a day at most, and each stays at half size "
+                   "until the bot replaces that coin")
 
     def __init__(self, coins, mode="residual", lookback_d=3, beta_d=30, n_side=5, gross_lev=2.0, hold_band=3,
                  funding=None, sizing="equal", max_z=None, leg_stop_k=None, vol_scale=False, breaker_pct=None,
@@ -686,7 +687,8 @@ class RelativeValue(Strategy):
 
     def _breaker(self, T, br):
         """Intraday circuit breaker: if the book has lost more than breaker_pct of its value since
-        the last daily rebalance, cut it (half or all) and wait for the next rebalance."""
+        the last daily rebalance, cut it (half or all), at most once before the next rebalance.
+        A halved position is not refilled: it stays at half size until its coin is replaced."""
         mem = br.acct["mem"]
         if mem.get("halted") or not br.acct["positions"] or not mem.get("day_eq"):
             return

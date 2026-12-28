@@ -199,6 +199,6 @@ Six years, Nov 15, 2020 - Dec 23, 2026, two bots, same costs. The rules and thei
 - **The refill is mostly more size.** With all sizes cut to 0.85 its worst fall equals today's (65%), and it makes +393% against +438%. Today's Snowball at 1.1 times the size makes the same +507%, with a fall of 69%.
 - **On the bot alone the refill passed**, and so did its neighbours: +133% a year against +109%, worst fall 44% against 39%, and more than a plain bigger bot with the same average position (+105%, 47%).
   Not proven: it lost to today's bot in 2023, 2024 and 2026, and five days made most of the gain. With refills 0.5% worse it made +115% and no longer passed. **WATCH** for the bot, no change.
-- The bot's description says the brake lasts "until the next daily rebalance". The code keeps the halved size until the coin is replaced. All tests ran with the code, so the text is wrong, not the numbers.
+- The bot's description used to say the brake lasts "until the next daily rebalance". The code keeps the halved size until the coin is replaced. All tests ran with the code, so only the text was wrong, not the numbers. Corrected on December 28.
 - **Leaving a stretched fall for Trapped crowd is no special danger:** 33 switches, only 9 of them 7+ days apart. The next day made +2.25% on average (+0.90% without the best one, +45.6%), +0.34% in the middle case, -2.0% at worst;
   21 of 33 were up. The next 7 days: +1.72% on average, -0.68% in the middle case, -10.4% at worst. Other Trapped crowd days: +1.41% the next day, -11.5% at worst.
