@@ -42,6 +42,11 @@ The two reviews written on December 22 speak of a $5,000 fund: divide their doll
 12. **On January 10 and on March 31, 2027**, after step 10: start the fund-manager agent with "Write the decision report", commit and push
     `manager/data/decision.md`, and send Naveen its text in full.
 
+**Never end your turn while an agent is still working.** An idle machine is switched off, and the agent with it: that is how the review of December 27, 2026 was
+lost. If an agent starts in the background, wait in the same turn with a shell loop on the file it writes (`manager/today/draft.json`, `verdict.json`,
+`final.json`), at most 9 minutes a call, and call again until the file is there and its check says ok. For the audit and the reports, tell the agent to
+write `manager/today/finished` as its very last step and wait for that.
+
 If the agent types aren't available, start a general agent with the text of the file in `.claude/agents/` and the model named there. If a model
 isn't available, use Opus and say so in the journal.
 Never play both parts yourself: a judge who wrote the plan is no judge.
