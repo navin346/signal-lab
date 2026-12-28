@@ -184,3 +184,21 @@ Why the last one is only on watch, although it passed the usual test and so did 
 
 Being quick didn't matter: three hours late did as well (+466%) as at once. For the market switch the daily close is fast
 enough: 101 of the 261 crossings during the day had turned back by the close (12 of 87 when BTC had to be 2% past the line). On the ZEC short of December 22-23 the rule would have closed at about $793; the bot got out at $731 and $783.
+
+## Sunday audit of Dec 27 (done Dec 28): four ideas, none adopted
+Six years, Nov 15, 2020 - Dec 23, 2026, two bots, same costs. The rules and their neighbours were written down before the first run. The first line comes from
+`backtest/fund_bt.py`; the others from one-off scripts on the same engine, which are not in the repository. Snowball today: +438% a year, worst fall 65%, +310% in 2020-23, +598% in 2023-26.
+| change | Snowball a year | worst fall | verdict |
+|---|---|---|---|
+| Stretched fall: a quarter of the size instead of half (`play.stretched_fall.size=0.25`) | +446% | -65% | **REJECT**: +597% against +598% in 2023-26 |
+| Strong vs Weak 14 also closes a held coin that has moved more than 1.75 / 2 / 2.25 / 2.5 standard deviations from the pack (at 2 it opens no new trade) | +217 / +253 / +329 / +363% | -72 to -76% | **REJECT**: all four made less in both halves |
+| Strong vs Weak 14 refills the positions its 5% brake halved: all at the next 5:30 AM / half / all a day later | +510 / +460 / +467% | -71 / -69 / -71% | **REJECT**: the first and third fell too much deeper, the second and third made less in 2023-26 |
+| After a stretched fall, Trapped crowd waits for the 2nd / 3rd / 5th close that isn't stretched | +421 / +423 / +419% | -65% | **REJECT**: all three made less in both halves |
+
+- **The size in a stretched fall hardly matters:** 0 / 0.25 / 0.375 / 0.5 / 0.75 / 1 made +454 / +446 / +438 / +438 / +424 / +417%, all with the same worst fall. 0.375 is what the manager's `size` 0.75 does on those days.
+- **The refill is mostly more size.** With all sizes cut to 0.85 its worst fall equals today's (65%), and it makes +393% against +438%. Today's Snowball at 1.1 times the size makes the same +507%, with a fall of 69%.
+- **On the bot alone the refill passed**, and so did its neighbours: +133% a year against +109%, worst fall 44% against 39%, and more than a plain bigger bot with the same average position (+105%, 47%).
+  Not proven: it lost to today's bot in 2023, 2024 and 2026, and five days made most of the gain. With refills 0.5% worse it made +115% and no longer passed. **WATCH** for the bot, no change.
+- The bot's description says the brake lasts "until the next daily rebalance". The code keeps the halved size until the coin is replaced. All tests ran with the code, so the text is wrong, not the numbers.
+- **Leaving a stretched fall for Trapped crowd is no special danger:** 33 switches, only 9 of them 7+ days apart. The next day made +2.25% on average (+0.90% without the best one, +45.6%), +0.34% in the middle case, -2.0% at worst;
+  21 of 33 were up. The next 7 days: +1.72% on average, -0.68% in the middle case, -10.4% at worst. Other Trapped crowd days: +1.41% the next day, -11.5% at worst.

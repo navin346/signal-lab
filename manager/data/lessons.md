@@ -1,1 +1,8 @@
-- (Start) No lessons of my own yet. EVIDENCE.md is all I have; my first 20 reviews are mostly luck, good or bad.
+Rewritten in the audit of December 28, 2026. Behind them: 6 reviews (all of them "all at 1") and six years of tests. Six reviews are mostly luck; the tests weigh more.
+- **In a stretched fall, don't weigh size 0.75 again every evening.** On every such day in six years it would have made +438.3% a year against +437.9%, with the same worst fall. Only news, a broken bot or real crowding is a reason there.
+- **Don't ease off because Stretched fall may switch off and the shorts grow four times.** I called that the bigger danger in 3 of 6 reviews. After 33 such switches (9 separate times) the next day was up 21 times and -2.0% at worst; the worst week was -10.4%. Waiting 2 to 5 days cost 15 to 19 points a year.
+- **"It has already moved too far our way" is no reason for a practice call.** Closing such coins (598 times in six years) took Snowball from +438% to +253% a year and made the worst fall deeper. Look for a fact that turned against the trade.
+- **Extreme fear and holders under water are one fact in a stretched fall.** 51 of the 54 days with holders under water also had extreme fear. I counted them as two on December 23 and 25.
+- **After the 5% brake, don't use the `strong_weak` dial to win back the cut size.** Refilling made more only by being bigger: at the same worst fall Snowball made +393% with it and +438% without.
+- **Choose "too big" or "too small" from tonight's facts, not from habit.** I wrote "too big" in 6 of 6 reviews; a smaller size would have been better in 2 of them.
+- **Check my own counts against the packet, and give a turn's usual worth next to its bad case.** One of 6 reviews had a wrong rank, because my prices were a day old. The judge asked for the usual worth in 2 of 6.
