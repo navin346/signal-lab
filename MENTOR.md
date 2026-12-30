@@ -52,7 +52,7 @@ He said it directly: "I wanted you to be my mentor and guide, why are you turnin
 ## Where things stand (update this when it changes)
 - Practice calls (Dec 25): Sarathi may name a position to close; nothing is closed, the call is scored (`manager/practice.py`). Real power only after 30 finished
   calls pass the bar and Naveen agrees. Fast automatic exits were tested on Dec 24 and not adopted (`manager/EVIDENCE.md`).
-- Full history, results, failures and next steps: `HANDOVER.md` (Dec 21, 2026).
+- Full history, results, failures and next steps: `HANDOVER.md` (Dec 30, 2026).
 - Three strategies and a monitor (since Dec 22, 10:30 PM). Use these names with Naveen:
   1. **Strong vs Weak 14** (`rel_value_14`): long the strongest coins, short the weakest, over 14 days.
   2. **Breakout** (`trend_2x`): the ~33-day breakout rule.

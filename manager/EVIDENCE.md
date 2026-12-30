@@ -202,3 +202,13 @@ Six years, Nov 15, 2020 - Dec 23, 2026, two bots, same costs. The rules and thei
 - The bot's description used to say the brake lasts "until the next daily rebalance". The code keeps the halved size until the coin is replaced. All tests ran with the code, so only the text was wrong, not the numbers. Corrected on December 28.
 - **Leaving a stretched fall for Trapped crowd is no special danger:** 33 switches, only 9 of them 7+ days apart. The next day made +2.25% on average (+0.90% without the best one, +45.6%), +0.34% in the middle case, -2.0% at worst;
   21 of 33 were up. The next 7 days: +1.72% on average, -0.68% in the middle case, -10.4% at worst. Other Trapped crowd days: +1.41% the next day, -11.5% at worst.
+
+## The two bots alone at smaller sizes (Dec 30)
+Six years to Dec 23, 2026, same engine and costs, for the January 10 choice. Breakout's rule here trades the day's five biggest coins; live it trades 15 markets, where its worst fall was 77%.
+| Strong vs Weak 14, `gross_lev` | a year | worst fall | 2020-23 | 2023-26 | down after 30 days |
+|---|---|---|---|---|---|
+| 2.0 (live) / 1.5 / 1.25 / 1.0 | +108 / +88 / +73 / +60% | -39 / -34 / -29 / -24% | +140 / +106 / +91 / +76% | +82 / +72 / +57 / +46% | 37 / 37 / 37 / 36% |
+
+| Breakout's rule, `risk_pct` | a year | worst fall | 2020-23 | 2023-26 | down after 30 days |
+|---|---|---|---|---|---|
+| 3 (in the fund) / 2 (live) / 1.5 / 1 | +50 / +37 / +28 / +19% | -62 / -45 / -35 / -24% | +14 / +12 / +10 / +7% | +95 / +65 / +49 / +32% | 51 / 51 / 51 / 50% |
