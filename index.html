@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Lab</title>
+<meta name="description" content="Four paper-trading bots and one managed account: how they are doing, what they hold and how they work.">
+<style>
+  :root { color-scheme: light; --bg:#f4f3f0; --card:#fcfcfb; --line:#e4e2dc; --ink:#0b0b0b; --ink2:#52514e; --good:#006300; --bad:#b02a2a;
+    --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#121211; --card:#1a1a19; --line:#2e2e2c; --ink:#f0efec; --ink2:#c3c2b7; --good:#5fd35f; --bad:#ef7b7b;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; } }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:820px; margin:0 auto; padding:20px 16px 56px; }
+  h1 { margin:0; font-size:24px; } h2 { margin:0 0 4px; font-size:18px; } h3 { margin:0; font-size:17px; } p { margin:0 0 10px; }
+  .note { color:var(--ink2); font-size:14px; } .pos { color:var(--good); } .neg { color:var(--bad); }
+  nav { display:flex; gap:4px; margin:16px 0; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { appearance:none; background:none; border:0; border-bottom:3px solid transparent; padding:10px 11px; font:inherit; color:var(--ink2); cursor:pointer; white-space:nowrap; }
+  nav button[aria-selected="true"] { color:var(--ink); font-weight:600; border-color:var(--s1); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .warn { border:1px solid var(--bad); color:var(--bad); border-radius:10px; padding:10px 14px; margin-bottom:14px; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; } th { color:var(--ink2); font-size:13px; font-weight:600; vertical-align:bottom; }
+  th, td { padding:10px 0 10px 10px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; } th:first-child, td:first-child { text-align:left; padding-left:0; }
+  tr.sum td { border-bottom:0; font-weight:600; } td small, .item small { display:block; color:var(--ink2); font-size:13px; font-weight:400; line-height:1.35; }
+  .dot { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; }
+  .pick { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 14px; }
+  .pick button { font:inherit; font-size:14px; padding:6px 12px; border-radius:16px; border:1px solid var(--line); background:none; color:var(--ink2); cursor:pointer; }
+  .pick button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .chart { position:relative; height:300px; } .legend { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:10px; font-size:13px; color:var(--ink2); }
+  .item { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; } .item:last-child { border-bottom:0; }
+  .item > div:last-child { text-align:right; white-space:nowrap; } .more { font:inherit; background:none; border:0; padding:12px 0 0; color:var(--s1); cursor:pointer; }
+  a { color:inherit; text-decoration:underline; text-decoration-color:var(--s1); text-decoration-thickness:2px; text-underline-offset:3px; } a:focus-visible { outline:2px solid var(--s1); outline-offset:2px; }
+  .tag { font-size:12px; font-weight:600; border:1px solid var(--s1); border-radius:10px; padding:1px 7px; white-space:nowrap; } .big { font-size:24px; margin:14px 0 10px; } .row { display:block; text-decoration:none; } .row h3 { text-decoration:underline; text-decoration-color:var(--s1); text-decoration-thickness:2px; text-underline-offset:3px; } .row p { margin:4px 0 0; }
+  ol { margin:8px 0; padding-left:22px; } li { margin-bottom:8px; } svg { margin:4px 0 8px; }
+  @media (max-width:430px) { nav { gap:0; } nav button { font-size:15px; padding:10px 8px; } }
+  dl { margin:10px 0 0; } dt { font-weight:600; margin-top:12px; } dd { margin:2px 0 0; color:var(--ink2); overflow-wrap:anywhere; } button:focus-visible { outline:2px solid var(--s1); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Signal Lab</h1>
+  <p class="note" id="updated">Loading…</p>
+  <div class="warn" id="warn" hidden></div>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-tab="performance">Performance</button><button role="tab" data-tab="trades">Trades</button><button role="tab" data-tab="sarathi">Sarathi</button><button role="tab" data-tab="strategies">Strategies</button>
+  </nav>
+
+  <section id="performance" role="tabpanel">
+    <div class="card"><h2>How each one is doing</h2><p class="note">Each one started with $500 of paper money, but not on the same day. Tap a name to see how it works, with an example.</p><table id="perf"></table><p class="note" id="replaynote" style="margin:12px 0 0"></p></div>
+    <div class="card"><h2>Growth</h2><div class="pick" id="views"></div><p class="note" id="viewnote"></p>
+      <div class="chart"><canvas id="chart" role="img" aria-label="Growth of the paper accounts over time; the table above has the current values"></canvas></div><div class="legend" id="legend"></div></div>
+  </section>
+
+  <section id="trades" role="tabpanel" hidden>
+    <div class="pick" id="who"></div>
+    <div class="card"><h2>Open now</h2><p class="note" id="opennote"></p><div id="open"></div></div>
+    <div class="card"><h2>Closed trades</h2><p class="note">Newest first, after all costs. India time. "Replay" means the trade is from before the account was live.</p><div id="closed"></div></div>
+  </section>
+
+  <section id="sarathi" role="tabpanel" hidden>
+    <div class="card"><h2>Is Sarathi helping?</h2><p id="helping"></p></div>
+    <div class="card"><h2 id="planhead">His latest decision</h2><div id="plan"><p class="note">No decision yet.</p></div></div>
+    <div class="card"><h2>All his decisions</h2><p class="note">One each evening at 9:05 PM India time.</p><div id="decisions"></div></div>
+  </section>
+
+  <section id="strategies" role="tabpanel" hidden></section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const LIVE = "rel_value_14", BASE = 500;                          // the live trial began when this bot went live (December 22)
+const A = {
+  rel_value_14: {name: "Strong vs Weak 14", slug: "strong-vs-weak-14", col: "--s4", isNew: "Strategy 1. New, built on December 22. Can be launched on January 10", what: "Best coins against worst, over 14 days",
+    idea: "Coins that did well lately often keep doing better than the rest, and weak ones often stay weak. This bot buys the strong ones and bets against the weak ones.",
+    rules: ["Every morning at 5:30 it ranks the 30 biggest coins by how much they rose or fell in the last 14 days.", "It buys the five strongest and bets against the five weakest. Coins with extreme moves are skipped.", "While Bitcoin is below its 100-day average, as now, it makes no new buys and only bets against weak coins.", "It swaps a coin when it is no longer among the strongest or weakest. If the account loses 5% in a day, it halves its trades."],
+    ex: ["On December 1, XLM is down 9.8% in 14 days: the third weakest of the 30 coins.", "The bot bets $94 on a further fall, at $0.1242.", "XLM keeps falling. On December 5 the ranking has changed, so it closes at $0.1033."], exend: "Result: +$15.67. It also goes wrong: on December 3 it bet against ZEC, which jumped 23% in one day: -$21.77.", exwhen: "XLM, December 1 to 5 (replay)",
+    test: "$4,940", drop: "39%", weak: "Sharp turns, when the weakest coins suddenly jump."},
+  trend_2x: {name: "Breakout", slug: "breakout", col: "--s2", tag: "Strategy 2. Can be launched on January 10", what: "Rides big moves out of a price range",
+    idea: "Prices often move inside a range for weeks. When a price finally breaks out, the move often goes on for a while. This bot jumps on it and stays until it turns.",
+    rules: ["Every 4 hours it looks at the highest and lowest price of the last 33 days.", "Price above that high: it buys. Price below that low: it bets on a further fall. It only acts when the trend is strong enough.", "A stop order follows the price. When the price turns back far enough, the trade closes by itself.", "It risks about 2% of the account on each trade. Markets: 12 large coins, gold, oil and the Nasdaq-100."],
+    ex: ["Bitcoin's lowest price in 33 days was $73,444. On November 10 it falls below that.", "The bot bets $373 on a further fall, at $73,175. Its stop is at $75,088: if Bitcoin rises to there, it loses about $10.", "Bitcoin keeps falling, and the stop follows it down. On November 21 the price turns up and the trade closes at $59,484."], exend: "Result: +$69.97. It also goes wrong: on December 21 it bought the Nasdaq-100, which fell to the stop within 7 hours: -$15.13.", exwhen: "Bitcoin, November 10 to 21 (real paper trade)",
+    test: "$1,540", drop: "68%", weak: "Sideways markets: many small losses in a row. A few big winners make all the profit."},
+  fund_auto: {name: "Snowball", slug: "snowball", col: "--s3", isNew: "Strategy 3. New, built on December 22. The aggressive one. On paper until March 31", what: "Aggressive. Bets bigger when its rules say so",
+    idea: "A snowball grows faster the bigger it is. Snowball takes the trades of Breakout and Strong vs Weak 14, keeps all profits in, and bets much bigger when its rules like the market. It borrows money to do that, up to several times the account.",
+    rules: ["Every morning at 5:30 it looks at Bitcoin. Rising: double bets, and Breakout may only buy. Falling: normal bets, and Breakout may only bet on falls. Sideways: normal bets, without Breakout.", "Then it checks five special situations. Most coins rise together: 1.5 times bigger. Small traders are stuck in a falling market: 2 times bigger. The fall has gone very far: half. The account is down 20%: 1.5 times bigger. Strong vs Weak 14 just lost 10%: 1.5 times more on that bot.", "The highest setting is 3 times normal.", "When a bot closes its trade, Snowball closes its copy at the same price. No AI is involved: only these rules."],
+    ex: ["Breakout bets $250 on a fall of Bitcoin at $52,472. Snowball bets $285, because its rules had doubled the size.", "By the next morning Bitcoin is 31% below its 100-day average. The rules say the fall has gone far, and cut the bet to $66. The part that is closed loses $1.83.", "On December 6 Breakout closes at $47,208, and Snowball closes the rest: +$6.55."], exend: "Together +$4.72, while Breakout made $25.12. The brake was too careful here. On other days it prevents a big loss.", exwhen: "Bitcoin, December 3 to 6 (replay)",
+    testtext: "Five-year test: $500 became about $723,800, with a worst drop of 65%. Don't expect that. The rules were chosen by looking at the same five years, and it used borrowed money. With slightly worse prices it is $134,500. Without its 10 best days it is $25,700. My estimate of $500 really becoming $130,000 in five years: roughly 1 in 10, with half the money gone at some point on the way almost certain.", weak: "Both bots bet the same way with big size, and the market jumps back. Then half the money can go."},
+  fund_manager: {name: "Sarathi's Fund", slug: "sarathis-fund", col: "--s1", isNew: "The monitor. New, built on December 22", what: "Sarathi watches the other three and copies Snowball, with his own changes",
+    idea: "Sarathi is an AI manager. His main job is to watch the three strategies every evening and raise the alarm when something is wrong. To see whether his judgement is worth money, he also gets his own paper account: the same as Snowball, plus his changes.",
+    rules: ["Every evening at 9:05 he checks each strategy: did it run, on fresh prices, by its own rules, and is its result normal for this market?", "He reads the market and the news.", "If he sees something the rules can't see, he makes his own bets bigger or smaller. A second AI checks his plan first. Most evenings he changes nothing.", "His result minus Snowball's result shows what his judgement is worth."],
+    ex: ["Snowball has a $100 bet on a fall of Ethereum.", "Sarathi reads that a big exchange is in trouble, and lowers his size to 75%. His bet becomes $75.", "If Ethereum jumps up 10%, Snowball loses $10 and he loses $7.50. If it falls 10%, Snowball makes $10 and he makes $7.50."], exend: "So he is only useful if he eases off before bad days more often than before good days. That is what we measure.", exwhen: "A made-up example, to show the idea",
+    testtext: "There is no test over past years: an AI may remember what happened, so the result would be fooling us. He has to prove himself on new days.", weak: "When he changes the size and the rules were right."}
+};
+// example trades: closing prices every `step` hours from hour t0; in / out = [hour, price]
+const EX = {"rel_value_14":{"t0":498552,"step":3,"p":[0.14142,0.14002,0.13875,0.1376,0.13819,0.1385,0.13701,0.13717,0.13764,0.13767,0.13852,0.13723,0.13996,0.13988,0.13739,0.13885,0.14145,0.13979,0.14144,0.14141,0.14027,0.14005,0.13885,0.13739,0.13757,0.13556,0.13652,0.13794,0.13852,0.13685,0.13387,0.13281,0.13274,0.13338,0.13377,0.13301,0.13205,0.13149,0.12779,0.12504,0.12741,0.12598,0.12066,0.12286,0.12567,0.12906,0.129,0.12972,0.129,0.12731,0.12671,0.12855,0.12921,0.12775,0.12751,0.12753,0.12764,0.12553,0.1282,0.12836,0.12902,0.13495,0.13177,0.13019,0.13005,0.12972,0.13121,0.12871,0.12702,0.12525,0.12426,0.12382,0.12416,0.1224,0.12335,0.12406,0.12178,0.12176,0.1255,0.12834,0.12785,0.12913,0.1289,0.12874,0.12762,0.12726,0.12664,0.12762,0.12667,0.12827,0.12917,0.12953,0.12979,0.12504,0.12669,0.12666,0.12677,0.12626,0.12406,0.12376,0.12383,0.12326,0.12263,0.12307,0.12344,0.12284,0.12266,0.12122,0.12147,0.12324,0.12306,0.12301,0.12221,0.12229,0.12164,0.12248,0.1227,0.12235,0.12171,0.1217,0.12419,0.12583,0.12516,0.12455,0.12568,0.12593,0.12621,0.1259,0.12355,0.12308,0.12341,0.12328,0.12346,0.12319,0.12286,0.12261,0.12086,0.12044,0.11656,0.11617,0.11268,0.11682,0.1167,0.11679,0.11682,0.11535,0.11291,0.11251,0.1123,0.11218,0.11033,0.11146,0.10332,0.10341,0.10547,0.1071,0.10605,0.10584,0.1098,0.10974,0.11746,0.11341,0.11194,0.11315,0.11628,0.11936,0.11883,0.12061,0.1197],"in":[498912,0.124165162],"out":[499008,0.103340664]},"trend_2x":{"t0":497584,"step":8,"p":[85692.0,85547.0,84113.0,83445.0,83302.0,82965.0,81009.0,81713.0,82617.0,82853.0,82580.0,82769.0,83011.0,82946.0,82970.0,83869.0,83729.0,83966.0,82686.0,81812.0,83822.0,83401.0,83134.0,83559.0,81603.0,81650.0,81494.0,82387.0,82211.0,82275.0,81329.0,81589.0,81696.0,81322.0,81451.0,81634.0,81152.0,82079.0,82701.0,81927.0,81914.0,81534.0,82584.0,82990.0,83128.0,84501.0,84041.0,82221.0,81689.0,81410.0,81573.0,81698.0,81180.0,80718.0,79789.0,80861.0,80649.0,80605.0,80108.0,80003.0,80408.0,80110.0,79785.0,80550.0,80889.0,81055.0,80535.0,81319.0,79826.0,81742.0,77947.0,78139.0,77582.0,77338.0,77317.0,77560.0,77535.0,77932.0,77962.0,78326.0,78078.0,77499.0,76805.0,76806.0,77667.0,77435.0,78123.0,80259.0,80478.0,80355.0,76044.0,76078.0,75594.0,75862.0,75835.0,76089.0,75740.0,75850.0,75958.0,76046.0,74821.0,73834.0,75504.0,75338.0,74823.0,73190.0,73770.0,74076.0,73951.0,73979.0,73622.0,71708.0,71448.0,68560.0,68882.0,68275.0,67144.0,65722.0,64122.0,63997.0,64721.0,65330.0,64948.0,64439.0,64859.0,64709.0,64100.0,64922.0,64867.0,63112.0,63037.0,63711.0,63089.0,61962.0,61818.0,59455.0,58923.0,57963.0,59899.0,60183.0,59133.0,60856.0,61249.0,61444.0],"in":[498424,73175.36200000001],"out":[498686,59484.479250353674]},"fund_auto":{"t0":498756,"step":3,"p":[60401.0,60421.0,60090.0,59751.0,59795.0,59200.0,59129.0,59409.0,58599.0,58216.0,59589.0,60262.0,60435.0,60701.0,60790.0,60883.0,60684.0,60682.0,60507.0,60741.0,60554.0,61310.0,61769.0,61710.0,61649.0,59182.0,59928.0,59775.0,59897.0,59940.0,59699.0,59540.0,59208.0,59292.0,59378.0,59271.0,59333.0,59317.0,59551.0,58695.0,59079.0,59929.0,60058.0,60235.0,60001.0,60410.0,60084.0,59523.0,59339.0,59082.0,58895.0,58306.0,59587.0,60220.0,60434.0,60873.0,61218.0,61072.0,60472.0,60462.0,59670.0,59771.0,59896.0,60061.0,60016.0,59588.0,59554.0,59633.0,58903.0,59297.0,56782.0,55874.0,52482.0,52789.0,52794.0,52541.0,52850.0,52000.0,51509.0,51170.0,51106.0,51471.0,50166.0,48801.0,45499.0,44038.0,44305.0,45214.0,43468.0,42949.0,44412.0,43235.0,43095.0,43749.0,43974.0,43969.0,45000.0,45995.0,46440.0,46783.0,46405.0,47248.0,47815.0,48554.0,47569.0,46511.0,47307.0,47668.0,47418.0,46830.0,47547.0,47793.0,47842.0],"in":[498972,52471.503600000004],"out":[499045,47207.95788841768]}};
+const BOTS = Object.keys(A), SLEEVE = {trend: "trend_2x", strong_weak: "rel_value_14"}, FUND = {fund_auto: 1, fund_manager: 1};
+const MARKET = {up: "rising", sideways: "sideways", down: "falling"}, VERDICT = {pass: "approved it", revise: "asked for changes first", block: "rejected it"};
+const PLAY = {broad_rise: "most coins are rising together, so the size is 1.5 times bigger", trapped_crowd: "small traders are stuck on the wrong side of a fall, so the size is doubled", stretched_fall: "the market has already fallen a lot and could bounce hard, so the size is halved",
+  lean_in: "the account is 20% below its best, so the size is 1.5 times bigger", rebound: "Strong vs Weak 14 just lost 10% and usually recovers, so its share is 1.5 times bigger"};
+const $ = id => document.getElementById(id), css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim(), IST = {timeZone: "Asia/Kolkata"};
+const el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
+const usd = (v, d = 2) => (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const gain = v => (v >= 0.005 ? "+" : "") + usd(Math.abs(v) < 0.005 ? 0 : v), pct = v => (v >= 0.05 ? "+" : "") + (Math.abs(v) < 0.05 ? 0 : v).toFixed(1) + "%", tone = v => v >= 0.005 ? "pos" : v <= -0.005 ? "neg" : "";
+const ptone = v => tone(Math.abs(v) < 0.05 ? 0 : v);
+const day = t => new Date(t).toLocaleDateString("en-US", {...IST, month: "short", day: "numeric"}), when = t => new Date(t).toLocaleString("en-US", {...IST, month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+const price = v => "$" + Number(v.toPrecision(5)).toLocaleString("en-US", {maximumFractionDigits: 8});
+// decisions written before the bots were renamed on December 22
+const renamed = s => (s || "").replace(/the new relative value( bot)?|new relative value( bot)?/gi, "Strong vs Weak 14").replace(/the old relative value( bot)?|old relative value( bot)?/gi, "Strong vs Weak 7").replace(/(the )?chart reader/gi, "Signal Vote").replace(/trend 2x/gi, "Breakout").replace(/equal thirds/gi, "a plain equal split").replace(/the autopilot/g, "Snowball").replace(/The autopilot/g, "Snowball");
+let D, view = "all", who = "all", showAll = false, chart;
+
+const link = b => { const a = el("a", A[b].name); a.href = "#" + A[b].slug; return a; };
+const from = () => D.replay?.from ?? D.started[LIVE], liveFrom = () => D.replay?.until ?? D.started[LIVE], replayed = b => !!D.replay?.accounts.includes(b);
+const at = (b, t) => D.curve.find(p => p.t >= t && p.eq[b] != null)?.eq[b], startOf = (b, t) => replayed(b) && t <= from() ? BASE : at(b, t);
+const began = b => replayed(b) ? from() : D.started[b] || D.v2_started;
+const money = b => FUND[b] ? D.fund?.books?.[b]?.equity : D.stats[b]?.equity, grown = (b, t) => money(b) / (startOf(b, t) || money(b));
+function perf() {
+  const head = el("tr"), T = $("perf");
+  ["Name", "Money now", "Since its first day", "Since Dec 22"].forEach(h => head.append(el("th", h))); T.replaceChildren(head);
+  BOTS.forEach(b => { if (money(b) == null) return; const g = money(b) / BASE, l = (grown(b, liveFrom()) - 1) * 100, tr = el("tr"), n = el("td"), dot = el("i", null, "dot");
+    dot.style.background = css(A[b].col); n.append(dot, link(b)); if (A[b].isNew) n.append(" ", el("span", b === "fund_manager" ? "Monitor" : "New", "tag")); n.append(el("small", A[b].what));
+    const w = el("td", pct((g - 1) * 100), ptone((g - 1) * 100)); w.append(el("small", day(began(b)))); tr.append(n, el("td", usd(money(b))), w, el("td", pct(l), ptone(l))); T.append(tr); });
+  if (D.replay) $("replaynote").textContent = "Breakout's record is real from its first day. The other three were built on December 22: from November 22 until that day it is a replay, the same rules on the real prices of those days. Snowball and Sarathi's Fund share one line as long as he changes nothing.";
+}
+
+function draw() {
+  const V = {all: ["Since the first day", "The real money in each account, each from its own first day with $500." + (D.replay ? " Dashed: replay, before the account was live." : "")], month: ["Same start, Nov 22", "For a fair comparison: each account as if it had started with $500 on November 22." + (D.replay ? " Dashed: replay, before the account was live." : "")], live: ["Live since Dec 22", "The live test only. January 10: we choose which of the first two gets real money. March 31: the final decision on Snowball and Sarathi."]};
+  $("views").replaceChildren(...Object.entries(V).map(([k, [lab]]) => { const x = el("button", lab); x.setAttribute("aria-pressed", k === view); x.onclick = () => { view = k; draw(); }; return x; }));
+  $("viewnote").textContent = V[view][1];
+  const t0 = view === "live" ? liveFrom() : view === "all" ? Math.min(...BOTS.map(began)) : from(), real = view === "all", P = D.curve.filter(p => p.t >= t0), line = b => P.filter(p => p.eq[b] != null).map(p => ({x: p.t, y: real ? p.eq[b] : BASE * p.eq[b] / startOf(b, t0)}));
+  const sets = BOTS.map(b => ({b, label: A[b].name, borderColor: css(A[b].col), data: line(b), segment: replayed(b) && (view === "month" || view === "all") ? {borderDash: c => c.p1.parsed.x <= liveFrom() + 36e5 ? [5, 4] : undefined} : {}}));
+  const few = Math.max(...sets.map(s => s.data.length)) < 30, fmt = v => usd(v), span = Math.max(...sets.flatMap(s => s.data.map(p => p.x))) - Math.min(...sets.flatMap(s => s.data.map(p => p.x)));
+  chart?.destroy(); if (!window.Chart) { $("viewnote").textContent = "The chart could not load. The table above has the numbers."; return; }
+  chart = new Chart($("chart"), {type: "line", data: {datasets: sets.map(s => ({...s, backgroundColor: s.borderColor, borderWidth: 2, pointRadius: few ? 3 : 0, pointHoverRadius: 5}))}, options: {responsive: true, maintainAspectRatio: false, animation: false, parsing: false, interaction: {mode: "index", intersect: false},
+    plugins: {legend: {display: false}, tooltip: {callbacks: {title: i => i.length ? when(i[0].parsed.x) : "", label: i => " " + i.dataset.label + ": " + fmt(i.parsed.y)}}},
+    scales: {x: {type: "linear", bounds: "data", ticks: {color: css("--ink2"), maxTicksLimit: innerWidth < 500 ? 4 : 7, maxRotation: 0, callback: v => span < 2 * 864e5 ? new Date(v).toLocaleTimeString("en-US", {...IST, hour: "numeric", minute: "2-digit"}) : day(v)}, grid: {display: false}}, y: {grace: "10%", ticks: {color: css("--ink2"), maxTicksLimit: 6, callback: v => usd(v, span < 2 * 864e5 ? 2 : 0)}, grid: {color: css("--line")}}}}});
+  $("legend").replaceChildren(...(sets.length < 2 ? [] : sets.map(s => { const w = el("span"), i = el("i", null, "dot"); i.style.background = s.borderColor; w.append(i, link(s.b)); return w; })));
+}
+
+const coin = c => ({"OIL (WTI)": "Oil", "GOLD": "Gold", "NASDAQ-100": "Nasdaq-100"}[D.config.labels?.[c] || c] || D.config.labels?.[c] || c);
+const side = up => up ? "Bought " : "Bet on a fall: ";
+const why = r => /circuit/.test(r) ? "halved after a bad day" : /trailing/.test(r) ? "price turned, trade closed" : /stop/.test(r) ? "stop reached" : /rebalance/.test(r) ? "daily change of coins" : / is out| turned/.test(r) ? "the bot closed it" : /follows|manager|plan|size/.test(r) ? "size changed" : "closed";
+function item(a, bot, b, c, d, v) { const x = el("div", null, "item"), l = el("div", a), r = el("div", c, tone(v)), m = el("small"); m.append(link(bot), b); l.append(m); r.append(el("small", d)); x.append(l, r); return x; }
+function trades() {
+  $("who").replaceChildren(...["all", ...BOTS].map(b => { const x = el("button", b === "all" ? "All" : A[b].name); x.setAttribute("aria-pressed", b === who); x.onclick = () => { who = b; showAll = false; trades(); }; return x; }));
+  const mine = b => who === "all" || who === b, open = [], F = D.fund?.books || {};
+  BOTS.filter(b => D.positions[b]).forEach(b => Object.entries(D.positions[b]).forEach(([c, p]) => open.push({b, c, ...p})));
+  Object.keys(FUND).forEach(b => (F[b]?.held || []).forEach(h => open.push({b, c: h.coin, from: SLEEVE[h.sleeve], ...h})));
+  const O = open.filter(p => mine(p.b)).map(p => { const px = D.marks[p.c] ?? p.entry; return {...p, px, pnl: p.side * p.qty * (px - p.entry)}; }).sort((x, y) => BOTS.indexOf(x.b) - BOTS.indexOf(y.b) || y.qty * y.px - x.qty * x.px), total = O.reduce((s, p) => s + p.pnl, 0);
+  $("opennote").textContent = O.length ? `${O.length} open, ${gain(total)} so far.` : "Nothing open right now.";
+  $("open").replaceChildren(...O.map(p => item(side(p.side > 0) + coin(p.c), p.b, `${p.from ? ", copied from " + A[p.from].name : ""}. In at ${price(p.entry)}, now ${price(p.px)}`, gain(p.pnl), usd(p.qty * p.px, 0) + (p.opened ? ", since " + day(p.opened) : ""), p.pnl)));
+  const C = [...D.trades, ...(D.fund_trades || [])].filter(t => A[t.strategy] && mine(t.strategy)).sort((x, y) => y.closed - x.closed), show = showAll ? C : C.slice(0, 20);
+  $("closed").replaceChildren(...show.map(t => item(side(t.side === "long") + coin(t.asset), t.strategy, `${t.replayed ? " (replay)" : ""}. ${price(t.entry)} to ${price(t.exit)}, ${why(t.reason)}`, gain(t.pnl), when(t.closed), t.pnl)));
+  if (!C.length) $("closed").append(el("p", "None yet.", "note"));
+  if (C.length > show.length) { const m = el("button", `Show all ${C.length}`, "more"); m.onclick = () => { showAll = true; trades(); }; $("closed").append(m); }
+}
+
+const moves = x => Object.entries(x.dials).filter(([, v]) => v !== 1).map(([k, v]) => (k === "size" ? "whole account" : A[SLEEVE[k]].name) + " at " + Math.round(v * 100) + "%").join(", ") || "Changed nothing: the same as Snowball";
+function sarathi() {
+  const B = D.fund?.books || {}, m = B.fund_manager, a = B.fund_auto, L = D.fund?.decisions || []; if (!m) { $("helping").textContent = "His account starts with the next bot run."; return; }
+  const diff = m.equity - (a?.equity ?? m.equity);
+  const q = B.fund_equal;
+  $("helping").textContent = (Math.abs(diff) < 0.05 ? "Too early: no difference so far. " : diff > 0 ? `Yes, so far: he is ${usd(diff)} ahead of Snowball. ` : `Not so far: he is ${usd(-diff)} behind Snowball. `) + "He has been deciding since December 22. We judge him on March 31: it takes about 60 evenings to tell skill from luck.";
+  const dl0 = el("dl"); [["Sarathi's Fund now", m.equity], ["Snowball: the same without Sarathi", a?.equity], ["The same two bots at a plain, equal size", q?.equity]].forEach(([k, v]) => { if (v != null) dl0.append(el("dt", k), el("dd", usd(v) + ", from $500 on November 22")); }); $("helping").after(dl0);
+  if (!L.length) return; const x = L[0], dl = el("dl"), add = (k, v) => { if (v) dl.append(el("dt", k), el("dd", renamed(v))); }, P = m.plan || {};
+  $("planhead").textContent = "His decision of " + when(x.t); const box = $("plan"); box.replaceChildren();
+  if (x.needs_naveen) box.append(el("div", "Needs you: " + x.needs_naveen, "warn"));
+  box.append(el("p", moves(x) + "."));
+  add("The market", `It is ${MARKET[x.call || x.regime]}.` + ((P.plays || []).length ? " " + P.plays.map(p => (PLAY[p] || p)).map(s => s[0].toUpperCase() + s.slice(1)).join(". ") + "." : "")); add("Why", x.reason); add("What would prove him wrong", x.wrong_if);
+  add("The judge", "He " + (VERDICT[x.verdict] || x.verdict) + ". " + x.judge); Object.entries(x.analysts || {}).filter(([k]) => A[SLEEVE[k]]).forEach(([k, v]) => add(A[SLEEVE[k]].name, v)); box.append(dl);
+  $("decisions").replaceChildren(...L.map(x => { const i = el("div", null, "item"), l = el("div", moves(x)); l.append(el("small", renamed(x.reason).split(/(?<=\.) /)[0])); i.append(l, el("div", day(x.t))); return i; }));
+}
+
+function sketch(b) {                                              // the example trade: price line, where it went in and out
+  const e = EX[b], W = 360, H = 190, l = 8, t = 26, bot = 24, n = e.p.length, all = [...e.p, e.in[1], e.out[1]], lo = Math.min(...all), hi = Math.max(...all), S = (g, a) => { const x = document.createElementNS("http://www.w3.org/2000/svg", g); for (const k in a) x.setAttribute(k, a[k]); return x; };
+  const X = h => l + (h - e.t0) / ((n - 1) * e.step) * (W - 2 * l), Y = v => t + (hi - v) / (hi - lo) * (H - t - bot), svg = S("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Price during the example trade, from ${price(e.in[1])} to ${price(e.out[1])}`, style: "width:100%;max-width:560px;display:block"});
+  svg.append(S("polyline", {points: e.p.map((v, i) => X(e.t0 + i * e.step).toFixed(1) + "," + Y(v).toFixed(1)).join(" "), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.4, "stroke-linejoin": "round"}));
+  svg.append(S("line", {x1: X(e.in[0]), y1: Y(e.in[1]), x2: X(e.out[0]), y2: Y(e.out[1]), stroke: `var(${A[b].col})`, "stroke-width": 2, "stroke-dasharray": "4 3"}));
+  [["Bet placed", e.in, -10], ["Closed", e.out, 18]].forEach(([w, [h, v], dy]) => { const x = X(h), end = x > W * .72; svg.append(S("circle", {cx: x, cy: Y(v), r: 4.5, fill: `var(${A[b].col})`, stroke: "var(--card)", "stroke-width": 2}));
+    const T = S("text", {x: Math.min(W - l, Math.max(l, x + (end ? 6 : 0))), y: Math.min(H - 6, Math.max(12, Y(v) + dy)), "text-anchor": end ? "end" : "start", "font-size": 12, fill: "var(--ink)", stroke: "var(--card)", "stroke-width": 4, "paint-order": "stroke"}); T.textContent = `${w} ${price(v)}`; svg.append(T); });
+  return svg;
+}
+const list = (tag, L) => { const u = el(tag); L.forEach(x => u.append(el("li", x))); return u; };
+function track() {                                               // $500 on December 22, against three growth paths (a month: tests of the last five years)
+  const t0 = liveFrom(), end = Date.parse("2027-03-31T12:00:00Z"), m = (t, g) => 500 * Math.pow(1 + g, (t - t0) / (30.44 * 864e5)), w = el("div"), T = el("table"), row = (c, h) => { const tr = el("tr"); c.forEach(x => tr.append(el(h ? "th" : "td", x))); return tr; }, now = Math.min(D.updated, end);
+  T.append(row(["$500 on December 22", "Should be now", "On March 31"], true), ...[["Plain bets, as tested", .0449], ["Snowball, half its test growth", .0626], ["Snowball, as tested", .1292]].map(([k, g]) => row([k, usd(m(now, g)), usd(m(end, g), 0)])), row(["Snowball in reality", usd(500 * grown("fund_auto", t0)), "?"]));
+  T.lastChild.className = "sum"; w.append(el("p", "We compare it with these paths until March 31, the cutoff. Three months is still partly luck."), T); return w;
+}
+function strategies(b) {
+  const box = $("strategies"); if (!b) { box.replaceChildren(el("p", "Tap a name for the full explanation with an example.", "note"), ...BOTS.map(b => { const c = el("a", null, "card row"), h = el("h3"), d = el("i", null, "dot"); c.href = "#" + A[b].slug; d.style.background = css(A[b].col); h.append(d, A[b].name); if (A[b].isNew) h.append(" ", el("span", b === "fund_manager" ? "Monitor" : "New", "tag")); c.append(h, el("p", A[b].what + ".", "note")); return c; })); return; }
+  const a = A[b], back = el("a", "All strategies"), card = (h, ...x) => { const c = el("div", null, "card"); c.append(el("h2", h), ...x); return c; }, h = el("h2", a.name, "big"); back.href = "#strategies";
+  const out = [back, h]; if (a.isNew || a.tag) out.push(el("p", (a.isNew || a.tag) + ".", "note")); out.push(card("The idea", el("p", a.idea)), card("How it works, step by step", list("ol", a.rules)), card("Example", el("p", a.exwhen, "note"), EX[b] ? sketch(b) : "", list("ol", a.ex), el("p", a.exend)));
+  if (D && money(b) != null) { const g = grown(b, from()), mine = [...D.trades, ...(D.fund_trades || [])].filter(t => t.strategy === b && t.closed >= began(b)), won = mine.filter(t => t.pnl > 0).length;
+    const x = el("p", `$500 on ${day(began(b))}, its first day, is now ${usd(money(b))} (${pct((money(b) / BASE - 1) * 100)})${replayed(b) ? ", replayed until December 22" : ""}. ${mine.length} trades closed, ${won} with a profit.`), more = el("p", null, "note"); if (!replayed(b)) more.textContent = `Counted from November 22, like the others: ${pct((g - 1) * 100)}.`; out.push(card("Results", x, more, el("p", a.testtext || `Five-year test (December 2021 to December 2026, hourly prices, after costs): $500 became about ${a.test}. Worst drop on the way: ${a.drop}. The rules were chosen on the same years, so expect less from now on.`))); }
+  if (b === "fund_auto" && D && money(b) != null) out.push(card("Is it on track?", track()));
+  out.push(card("When it loses", el("p", a.weak))); box.replaceChildren(...out);
+}
+
+function tab(t) { const b = BOTS.find(b => A[b].slug === t); if (b) t = "strategies"; if (!["performance", "trades", "sarathi", "strategies"].includes(t)) t = "performance";
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === t)); document.querySelectorAll("section").forEach(x => x.hidden = x.id !== t); if (t === "performance" && D) draw(); if (t === "strategies") strategies(b); }
+const go = () => { tab(location.hash.slice(1)); scrollTo(0, 0); };
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { if (location.hash === "#" + b.dataset.tab) go(); else location.hash = b.dataset.tab; });
+addEventListener("hashchange", go); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (D && !$("performance").hidden) { perf(); draw(); } });
+tab(location.hash.slice(1));
+const RAW = "https://raw.githubusercontent.com/navin346/signal-lab/gh-pages/data/summary.json";
+(async () => { for (const u of ["data/summary.json?t=" + Date.now(), RAW]) { try { const r = await fetch(u); if (r.ok) { D = await r.json(); break; } } catch (e) {} }
+  if (!D) { $("updated").textContent = "The data could not be loaded. Try again in a minute."; return; }
+  $("updated").textContent = "Paper money. Updated " + when(D.updated) + ", India time.";
+  const W = [], hours = (Date.now() - D.updated) / 36e5, bad = Object.keys(D.errors || {}).filter(k => !k.startsWith("news")); if (hours > 8) W.push(`The bots last ran ${Math.round(hours)} hours ago.`); if (bad.length) W.push("Data problem on the last run: " + bad.join(", ") + ".");
+  if (W.length) { $("warn").hidden = false; $("warn").textContent = W.join(" "); }
+  perf(); trades(); sarathi(); tab(location.hash.slice(1)); })();
+</script>
+</body>
+</html>
